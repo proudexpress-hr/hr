@@ -1852,16 +1852,29 @@ function repairView(){
 // ----- ใบเตือน / ใบเชิญออก -----
 const WARN_LEVELS=['ตักเตือนด้วยวาจา','หนังสือเตือนครั้งที่ 1','หนังสือเตือนครั้งที่ 2','หนังสือเตือนครั้งสุดท้าย'];
 const WARN_CATS=['มาสาย / ขาดงาน','ทิ้งงาน / ไม่ส่งงานตามรอบ','เงิน COD ไม่ครบ / ทุจริต','พัสดุเสียหาย / สูญหาย','ถูกลูกค้าร้องเรียน','ฝ่าฝืนระเบียบ / พฤติกรรม','อื่น ๆ'];
-const warnsOf=id=>S.warn.filter(w=>w.emp===id&&daysBetween(D(w.date),TODAY)<=365);
+const warnsOf=id=>S.warn.filter(w=>w.emp===id&&!w.void&&daysBetween(D(w.date),TODAY)<=365);
+// แก้ไข / ยกเลิกใบเตือน · ยังไม่เซ็น = แก้ได้ (เก็บประวัติ) · พนักงานเซ็นรับทราบแล้ว = ยกเลิกได้อย่างเดียว แล้วออกใบใหม่
+function warnEditBox(){const w=S.warn.find(x=>x.no===S.warnEdit);if(!w)return '';const e=E(w.emp),signed=w.ack==='รับทราบ';
+  return `<div class="panel" style="background:var(--bg);border:2px solid var(--brand,#b3141f)" id="wn-edit"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${signed?'ยกเลิก':'แก้ไข'}ใบเตือน ${w.no} · ${esc(e.name)}</h3><button class="btn ghost sm" id="we-x">ปิด</button></div>
+  ${signed?'<div class="note warn">พนักงานเซ็นรับทราบแล้ว แก้เนื้อหาไม่ได้ · ถ้าออกผิด ให้ <b>ยกเลิกใบนี้</b> แล้วออกใบเตือนใหม่</div>':`<div class="fields">
+    <label class="f">ระดับ<select id="we-level">${WARN_LEVELS.map(l=>`<option ${l===w.level?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f">เรื่อง<select id="we-cat">${WARN_CATS.map(c=>`<option ${c===w.cat?'selected':''}>${c}</option>`).join('')}</select></label>
+    <label class="f">วันที่เกิดเหตุ<input type="date" id="we-date" value="${w.date}"></label>
+    <label class="f full">รายละเอียด<input id="we-detail" value="${esc(w.detail)}"></label>
+    <label class="f full">เหตุผลที่แก้ *<input id="we-why" placeholder="เช่น ใส่วันที่ผิด / เลือกเรื่องผิด"></label></div>
+    <div class="row"><button class="btn" id="we-save">บันทึกการแก้ไข</button></div><hr>`}
+  <div class="fields"><label class="f full">เหตุผลที่ยกเลิก *<input id="we-vwhy" placeholder="เช่น ออกผิดคน / ข้อมูลไม่ถูกต้อง"></label></div>
+  <div class="row"><button class="btn bad" id="we-void">ยกเลิกใบเตือนนี้</button><span class="muted sm">ใบที่ยกเลิกจะไม่ถูกนับในประวัติเตือน แต่ยังเก็บไว้ตรวจย้อนหลัง</span></div>
+  ${w.hist&&w.hist.length?`<details style="margin-top:8px"><summary>ประวัติการแก้ไข (${w.hist.length})</summary><ul>${w.hist.map(h=>`<li>${esc(String(h.at).replace('T',' ').slice(0,16))} · ${esc(h.by)} · ${esc(h.why)} <small class="muted">(เดิม: ${esc(h.old.level)} / ${esc(h.old.cat)} / ${th(h.old.date)} / ${esc(h.old.detail)})</small></li>`).join('')}</ul></details>`:''}</div>`}
 function warnAdm(){
-  const list=S.warn.filter(w=>inScope(E(w.emp).branch)&&daysBetween(D(w.date),TODAY)<=365);
+  const all=S.warn.filter(w=>inScope(E(w.emp).branch)&&daysBetween(D(w.date),TODAY)<=365),list=all.filter(w=>!w.void);
   const byCat={},byBr={},byEmp={};list.forEach(w=>{byCat[w.cat]=(byCat[w.cat]||0)+1;const b=E(w.emp).branch;byBr[b]=(byBr[b]||0)+1;byEmp[w.emp]=(byEmp[w.emp]||0)+1});
   const maxC=Math.max(1,...Object.values(byCat));
   const risk=Object.entries(byEmp).map(([id,n])=>({e:E(id),n,fin:warnsOf(id).some(w=>w.level===WARN_LEVELS[3])})).filter(x=>x.e.status==='ทำงาน'&&(x.n>=3||x.fin)).sort((a,b)=>b.n-a.n);
   const active=S.emp.filter(e=>inScope(e.branch)&&e.status==='ทำงาน');
   const pre=S.warnEmp||'';const prevN=pre?warnsOf(pre).filter(w=>w.level!==WARN_LEVELS[0]).length:0;
   const sugg=pre?WARN_LEVELS[Math.min(3,prevN+(warnsOf(pre).length?1:0))]:WARN_LEVELS[0];
-  const rows=list.slice().reverse().map(w=>{const e=E(w.emp);return `<tr><td>${w.no}</td><td>${th(w.date)}</td><td>${esc(e.name)}</td><td>${e.branch}</td><td><span class="pill ${w.level===WARN_LEVELS[3]?'p-bad':w.level===WARN_LEVELS[0]?'p-n':'p-warn'}">${w.level}</span></td><td>${w.cat}</td><td style="white-space:normal;min-width:200px">${esc(w.detail)}</td><td>${esc(w.by)}</td><td>${w.ack==='รับทราบ'?'<span class="pill p-ok">รับทราบแล้ว</span>':w.ack==='ปฏิเสธ'?'<span class="pill p-bad">ไม่ยอมเซ็น</span>':`<select data-wack="${w.no}" style="width:auto"><option value="">รอเซ็น</option><option>รับทราบ</option><option>ปฏิเสธ</option></select>`}</td><td><button class="btn ghost sm" data-letter="warn:${w.no}">ดูเอกสาร</button></td></tr>`}).join('');
+  const rows=all.slice().reverse().map(w=>{const e=E(w.emp);return `<tr${w.void?' style="opacity:.55"':''}><td>${w.no}</td><td>${th(w.date)}</td><td>${esc(e.name)}</td><td>${e.branch}</td><td><span class="pill ${w.level===WARN_LEVELS[3]?'p-bad':w.level===WARN_LEVELS[0]?'p-n':'p-warn'}">${w.level}</span>${w.void?'<br><span class="pill p-n">ยกเลิกแล้ว</span>':w.hist&&w.hist.length?'<br><small class="muted">แก้ไข '+w.hist.length+' ครั้ง</small>':''}</td><td>${w.cat}</td><td style="white-space:normal;min-width:200px">${esc(w.detail)}</td><td>${esc(w.by)}</td><td>${w.void?'-':w.ack==='รับทราบ'?'<span class="pill p-ok">รับทราบแล้ว</span>':w.ack==='ปฏิเสธ'?'<span class="pill p-bad">ไม่ยอมเซ็น</span>':`<select data-wack="${w.no}" style="width:auto"><option value="">รอเซ็น</option><option>รับทราบ</option><option>ปฏิเสธ</option></select>`}</td><td><button class="btn ghost sm" data-letter="warn:${w.no}">ดูเอกสาร</button>${w.void?'':` <button class="btn ghost sm" data-wedit="${w.no}">${w.ack==='รับทราบ'?'ยกเลิก':'แก้ไข'}</button>`}</td></tr>`}).join('');
   return `<h2>ใบเตือน</h2>
   <div class="stats"><div class="stat"><b>${list.length}</b><span>ใบเตือนใน 12 เดือน</span></div><div class="stat"><b>${Object.keys(byEmp).length}</b><span>คนที่เคยโดนเตือน</span></div><div class="stat ${risk.length?'alert':''}"><b>${risk.length}</b><span>เข้าเกณฑ์พิจารณาเชิญออก</span></div></div>
   <div class="split"><div><h3>แยกตามเรื่อง</h3><div class="bars">${WARN_CATS.filter(c=>byCat[c]).map(c=>`<div class="barrow"><span>${c}</span><div class="bar"><i style="width:${byCat[c]/maxC*100}%"></i></div><b>${byCat[c]}</b></div>`).join('')||'<p class="muted">ยังไม่มี</p>'}</div></div>
@@ -1875,6 +1888,7 @@ function warnAdm(){
     <label class="f full">รายละเอียด<input id="wn-detail" placeholder="เช่น มาสาย 4 ครั้งในเดือน ต.ค. รวม 95 นาที"></label>
     <label class="f">หลักฐาน (รูป/ไฟล์)<input type="file" id="wn-file" accept="image/*,application/pdf"></label></div>
     <div class="row"><button class="btn" id="wn-add">ออกใบเตือน</button></div></div>
+  ${S.warnEdit?warnEditBox():''}
   ${S.letter?letterView():''}
   <div class="tablewrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>ชื่อ</th><th>สาขา</th><th>ระดับ</th><th>เรื่อง</th><th>รายละเอียด</th><th>ผู้ออก</th><th>พนักงานเซ็น</th><th></th></tr>${rows||'<tr><td colspan="10" class="muted">ไม่มีใบเตือน</td></tr>'}</table></div>
   <div class="panel" style="background:var(--bg)" id="term-box"><h3>ออกใบเชิญออก (ยกเลิกสัญญาจ้าง)</h3>
@@ -1887,11 +1901,12 @@ function warnAdm(){
 function letterView(){
   const [kind,no]=S.letter.split(':');let title,body,e,date,ref='';
   if(kind==='warn'){const w=S.warn.find(x=>x.no===no);e=E(w.emp);date=w.date;title=w.level==='ตักเตือนด้วยวาจา'?'บันทึกการตักเตือนด้วยวาจา':w.level;
-    const prior=S.warn.filter(x=>x.emp===w.emp&&x.no<w.no);
+    const prior=S.warn.filter(x=>x.emp===w.emp&&x.no<w.no&&!x.void);
     body=`ด้วยปรากฏว่าท่านได้กระทำการอันไม่เป็นไปตามข้อตกลงและระเบียบของบริษัท ในเรื่อง <b>${w.cat}</b> กล่าวคือ ${esc(w.detail)} เมื่อวันที่ ${th(w.date)}${prior.length?` ทั้งนี้ท่านเคยได้รับการตักเตือนมาแล้ว ${prior.length} ครั้ง`:''}<br><br>บริษัทจึงออกหนังสือฉบับนี้เพื่อเป็นการ${w.level==='ตักเตือนด้วยวาจา'?'บันทึกการตักเตือน':'ตักเตือนเป็นลายลักษณ์อักษร'} และขอให้ท่านปรับปรุงแก้ไข หากท่านกระทำผิดซ้ำอีก บริษัทอาจพิจารณายกเลิกสัญญาจ้างโดยไม่ต้องแจ้งล่วงหน้า`}
   else{const r=S.resign.find(x=>x.no===no);e=E(r.emp);date=r.submitted;title='หนังสือแจ้งยกเลิกสัญญาจ้าง (เชิญออก)';const ws=warnsOf(e.id);
     body=`ตามที่ท่านได้ทำสัญญารับจ้างกับบริษัทตั้งแต่วันที่ ${th(e.start)} นั้น เนื่องจาก ${esc(r.reason)}${ws.length?` ประกอบกับท่านได้รับการตักเตือนแล้ว ${ws.length} ครั้ง (${ws.map(w=>w.no).join(', ')})`:''}<br><br>บริษัทจึงขอแจ้งยกเลิกสัญญาจ้าง โดยมีผลตั้งแต่วันที่ <b>${th(r.lastDay)}</b> ขอให้ท่านส่งคืนทรัพย์สินของบริษัททั้งหมด ได้แก่ ${[...held(e.id).map(a=>a.type+(a.qty>1?' '+a.qty+' ชิ้น':'')),...(e.ins&&e.ins.got&&!e.ins.returned?['บัตรประกันอุบัติเหตุ']:[])].join(', ')||'(ไม่มีรายการค้าง)'} ภายในวันดังกล่าว บริษัทจะชำระค่าตอบแทนงวดสุดท้ายและคืนเงินประกันตามข้อตกลง หลังหักค่าปรับและค่าเสียหายที่มี (ถ้ามี)`}
-  return `<div class="panel" style="background:var(--bg)"><div class="row"><b>ตัวอย่างเอกสาร ${no}</b><span class="muted">ระบบจริงออกเป็น PDF แก้ไขไม่ได้</span><button class="btn ghost sm" id="lt-close" style="margin-left:auto">ปิด</button></div>
+  const vw=kind==='warn'&&(S.warn.find(x=>x.no===no)||{}).void;
+  return `${vw?`<div class="note warn"><b>ใบเตือนนี้ถูกยกเลิกแล้ว</b> โดย ${esc(vw.by)} · เหตุผล: ${esc(vw.why)}</div>`:''}<div class="panel" style="background:var(--bg)"><div class="row"><b>${vw?'[ยกเลิก] ':''}ตัวอย่างเอกสาร ${no}</b><span class="muted">ระบบจริงออกเป็น PDF แก้ไขไม่ได้</span><button class="btn ghost sm" id="lt-close" style="margin-left:auto">ปิด</button></div>
   <div class="letter"><div class="lh"><b>บริษัท พราวเอ็กซ์เพรส จำกัด</b><span>เลขที่ ${no} · วันที่ ${th(date)}</span></div>
   <h3 style="text-align:center">${title}</h3>
   <p>เรื่อง ${kind==='warn'?'การตักเตือน':'แจ้งยกเลิกสัญญาจ้าง'}<br>เรียน ${esc(e.name)} (${e.id}) ตำแหน่ง ${esc(e.pos)} สาขา ${e.branch}</p>
@@ -1934,6 +1949,14 @@ function bindHr2(){
   on('#wn-add',()=>{const emp=$('#wn-emp').value,dt=$('#wn-detail').value.trim();if(!emp||!dt){toast('เลือกพนักงานและใส่รายละเอียด');return}
     const w={no:'WN-'+String(seq.wn++).padStart(4,'0'),emp,date:$('#wn-date').value,level:$('#wn-level').value,cat:$('#wn-cat').value,detail:dt,by:S.role.name,ack:''};S.warn.push(w);S.warnEmp='';S.letter='warn:'+w.no;
     const n=warnsOf(emp).length;toast('ออกใบเตือนแล้ว'+(n>=3||w.level===WARN_LEVELS[3]?' · เข้าเกณฑ์พิจารณาเชิญออก':''));render()});
+  document.querySelectorAll('[data-wedit]').forEach(b=>b.onclick=()=>{S.warnEdit=b.dataset.wedit;S.letter=null;render();const x=$('#wn-edit');if(x&&x.scrollIntoView)x.scrollIntoView({block:'start'})});
+  on('#we-x',()=>{S.warnEdit=null;render()});
+  on('#we-save',()=>{const w=S.warn.find(x=>x.no===S.warnEdit);if(!w||w.ack==='รับทราบ')return;const why=$('#we-why').value.trim(),dt=$('#we-detail').value.trim();if(!why){toast('ใส่เหตุผลที่แก้');return}if(!dt){toast('ใส่รายละเอียด');return}
+    const old={level:w.level,cat:w.cat,date:w.date,detail:w.detail};(w.hist=w.hist||[]).push({at:nowStamp(),by:S.role.name,why,old});
+    Object.assign(w,{level:$('#we-level').value,cat:$('#we-cat').value,date:$('#we-date').value||w.date,detail:dt});S.warnEdit=null;S.letter='warn:'+w.no;toast('แก้ไขใบเตือน '+w.no+' แล้ว');render()});
+  on('#we-void',()=>{const w=S.warn.find(x=>x.no===S.warnEdit);if(!w)return;const why=$('#we-vwhy').value.trim();if(!why){toast('ใส่เหตุผลที่ยกเลิก');return}
+    const b=$('#we-void');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='ยืนยันยกเลิก '+w.no;return}
+    w.void={at:nowStamp(),by:S.role.name,why};S.warnEdit=null;toast('ยกเลิกใบเตือน '+w.no+' แล้ว');render()});
   document.querySelectorAll('[data-wack]').forEach(sl=>sl.onchange=()=>{S.warn.find(w=>w.no===sl.dataset.wack).ack=sl.value;render()});
   document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{S.letter=b.dataset.letter;if(S.letter.startsWith('term'))S.admTab='warn';render();const l=document.querySelector('.letter');if(l&&l.scrollIntoView)l.scrollIntoView({block:'center'})});
   on('#lt-close',()=>{S.letter=null;render()});
