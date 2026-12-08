@@ -1254,7 +1254,7 @@ function _admView(){
     <button type="button" data-stab="asset" title="กดเพื่อดูรายการ" class="stat ${assetOwed?'alert':''}"><b>${assetOwed}</b><span>คนออกที่ยังค้างคืนทรัพย์สิน</span></button>
     <button type="button" data-stab="exp" title="กดเพื่อดูรายการ" class="stat ${ex.length?'alert':''}"><b>${ex.length}</b><span>เอกสารหมดอายุใน 30 วัน</span></button>
   </div>
-  ${nudgePanel()}${remindPanel()}
+  ${nudgePanel()}
   <div class="tabs" role="group" aria-label="เมนูหลังบ้าน">${tabs.map(([k,t,c])=>`<button data-tab="${k}" aria-pressed="${S.admTab===k}">${t}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
   ${S.admTab!=='reg'&&S.admTab!=='apps'?`<div class="tsearch"><input type="search" id="tab-q" value="${esc(S.tabQ||'')}" placeholder="ค้นหา / กรองในหน้านี้: ชื่อ รหัส เบอร์ สาขา สถานะ เลขที่ (เว้นวรรคเพื่อใช้หลายคำ)"><span class="muted" id="tab-count"></span>${['move','apps','leave','resign','ins','dep','jt','asset','warn','exp','black','hc'].includes(S.admTab)?'<button class="btn ghost sm" id="xls-out">ส่งออก Excel</button>':''}</div>`:''}
   <section class="panel">${F[S.admTab]()}</section>`;
@@ -3679,7 +3679,8 @@ const WK=c=>WATCH[c][2]||RC[c];
 REAL.seen=null;REAL.lastAct=Date.now();REAL.newItems={};
 REAL.markSeen=function(){REAL.seen={};Object.keys(WATCH).forEach(c=>REAL.seen[c]=new Set((S[c]||[]).map(WK(c))));REAL.newItems={};REAL.banner()};
 REAL.isBo=()=>REAL.me&&!['emp','public'].includes(REAL.me.role);
-REAL.poll=async function(){if(!REAL.isBo()||!REAL.token||!REAL.seen||REAL.busy||document.visibilityState!=='visible')return;if(Date.now()-REAL.lastAct>2*3600e3)return;
+REAL.poll=async function(){if(!REAL.isBo()||!REAL.token||!REAL.seen||REAL.busy||document.visibilityState!=='visible')return;if(Date.now()-REAL.lastAct>30*60e3)return;{const hm=sysHMS(sysNow()).slice(0,5);if(hm>='06:30'&&hm<'08:15')return}   // ช่วงพนักงานเข้างาน ไม่เช็กของใหม่ ให้หลังบ้านว่างรับการลงเวลา
+  if(REAL.lastPoll&&Date.now()-REAL.lastPoll<170e3)return;REAL.lastPoll=Date.now();
   let r;try{r=await api('load',{since:iso(TODAY)})}catch(e){return}if(r&&r.now){const sv=Date.parse(String(r.now).replace(' ','T')+'+07:00');if(!isNaN(sv))CLK_OFF=sv-Date.now()}
   const found={};Object.entries(WATCH).forEach(([c,[lab,f]])=>{const local=new Set((S[c]||[]).map(WK(c)));(r.data[c]||[]).forEach(x=>{const k=WK(c)(x);if(REAL.seen[c].has(k)||local.has(k))return;if(f&&!f(x))return;(found[lab]=found[lab]||new Set()).add(k)})});
   const before=Object.values(REAL.newItems).reduce((a,v)=>a+v.size,0);Object.entries(found).forEach(([l,set])=>{REAL.newItems[l]=new Set([...(REAL.newItems[l]||[]),...set])});
@@ -3691,7 +3692,7 @@ REAL.banner=function(){const n=Object.values(REAL.newItems).reduce((a,v)=>a+v.si
   b.innerHTML='<span>🔔 มีรายการใหม่: <b>'+esc(REAL.newText())+'</b></span><button class="btn sm" style="background:#fff;color:#b0121e" id="rl-newgo">โหลดข้อมูลใหม่</button>';document.getElementById('rl-newgo').onclick=()=>REAL.refresh()};
 REAL.refresh=async function(){const st=document.getElementById('rl-status');try{if(st)st.textContent='กำลังโหลด…';await REAL.flush();await REAL.reload();toast('โหลดข้อมูลล่าสุดแล้ว')}catch(e){toast(String(e.message||e))}};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{REAL.lastAct=Date.now()},{passive:true}));
-setInterval(()=>REAL.poll(),90*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')REAL.poll()});
+setInterval(()=>REAL.poll(),180*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')REAL.poll()});
 REAL.reload=async function(){REAL.loaded=false;await REAL.load();_render()};
 REAL.logout=function(silent){const t=REAL.token;REAL.token='';try{sessionStorage.removeItem('hr_t');localStorage.removeItem('hr_te')}catch(e){}if(t&&!silent)api('logout',{t}).catch(()=>{});setTimeout(()=>location.replace(location.pathname+location.hash),50)};
 REAL.boot=async function(){
