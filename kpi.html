@@ -80,7 +80,8 @@ const pad=n=>('0'+n).slice(-2),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],TH_D=['อา','จ','อ','พ','พฤ','ศ','ส'];
 const mLabel=m=>{const[y,mo]=m.split('-');return TH_M[+mo-1]+' '+(+y+543)};
 const dLabel=s=>{const d=new Date(s+'T00:00:00');return d.getDate()+' '+TH_M[d.getMonth()]+' '+(d.getFullYear()+543)};
-const money=()=>K.d&&['admin','hr'].includes(K.d.me.role);
+const mgr=()=>K.d&&['admin','hr'].includes(K.d.me.role);   // แก้ย้อนหลัง/นำเข้า: แอดมิน + HR
+const money=()=>K.d&&K.d.me.role==='admin';   // เห็นเงินเดือน / เงิน KPI: เฉพาะแอดมิน
 const kind=()=>K.d&&K.d.who.kind;const solo=()=>kind()==='adm'&&K.d.who.pos!=='CRD';   // ธุรการ เห็นเฉพาะหัวข้อตัวเอง   // admin hr rm spv adm
 const setOf=b=>K.d.def.sets[K.d.def.branchSet[b]];
 const hm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(Math.round(m%60))};
@@ -109,7 +110,7 @@ async function load(m){K.busy=true;try{K.d=await api('kpiLoad',{month:m||K.month
   const tabs=tabList().map(t=>t[0]);if(!tabs.includes(K.tab))K.tab=tabs[0]}finally{K.busy=false}render()}
 function tabList(){const k=kind(),t=[];if(k!=='rm')t.push(['entry','📝 กรอกผลรายวัน']);t.push(['daily','📅 ผลรายวัน'],['sum','🏆 สรุปคะแนน']);
   if(['spv','admin','hr','rm'].includes(k)||(k==='adm'&&!solo()))t.push(['asg','👥 ผู้รับผิดชอบ']);
-  if(money())t.push(['close','🧾 ปิดเดือน / พิมพ์'],['imp','📥 นำเข้าหลายวัน']);if(k==='admin')t.push(['set','⚙️ ตั้งค่าหัวข้อ']);return t}
+  if(money())t.push(['close','🧾 ปิดเดือน / พิมพ์']);if(mgr())t.push(['imp','📥 นำเข้าหลายวัน']);if(k==='admin')t.push(['set','⚙️ ตั้งค่าหัวข้อ']);return t}
 
 function cardify(){$$('.tbl table').forEach(t=>{if(t.classList.contains('set')||t.classList.contains('mx'))return;const th=t.tHead&&t.tHead.rows[0];if(!th)return;const lab=[];[...th.cells].forEach(c=>{for(let i=0;i<(c.colSpan||1);i++)lab.push(c.textContent.trim())});if(lab.length>12)return;
   [...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(sp>1||!lab[i])c.classList.add('nol');else c.dataset.l=lab[i];i+=sp})}));t.closest('.tbl').classList.add('cards')})}
@@ -154,9 +155,9 @@ function entryView(){const B=K.d.branches[K.branch],st=setOf(K.branch);if(!B)ret
   if(K.date.slice(0,7)!==K.month)K.date=K.month===K.d.today.slice(0,7)?K.d.today:K.month+'-01';
   const day=B.days[K.date]||{v:{}},ks=st.kpis.filter(k=>canEditK(k)||k.src),mine=st.kpis.filter(canEditK);
   const back=new Date(K.d.today+'T00:00:00');back.setDate(back.getDate()-(+K.d.def.editDays||3));
-  const min=money()?K.month+'-01':iso(back)>K.month+'-01'?iso(back):K.month+'-01',max=K.d.today<K.month+'-'+pad(K.d.days)?K.d.today:K.month+'-'+pad(K.d.days);
-  const locked=K.d.closed&&!money(),tooOld=!money()&&K.date<iso(back);
-  return `<div class="panel"><div class="row"><label class="f">วันที่<input type="date" id="e-d" value="${K.date}" min="${min}" max="${max}"></label><span class="muted sm">คลัง <b>${esc(K.branch)}</b> · ${esc(st.name)} · กรอกย้อนหลังได้ ${K.d.def.editDays||3} วัน${money()?' (แอดมิน/HR แก้ได้ทุกวัน)':''}</span></div>
+  const min=mgr()?K.month+'-01':iso(back)>K.month+'-01'?iso(back):K.month+'-01',max=K.d.today<K.month+'-'+pad(K.d.days)?K.d.today:K.month+'-'+pad(K.d.days);
+  const locked=K.d.closed&&!mgr(),tooOld=!mgr()&&K.date<iso(back);
+  return `<div class="panel"><div class="row"><label class="f">วันที่<input type="date" id="e-d" value="${K.date}" min="${min}" max="${max}"></label><span class="muted sm">คลัง <b>${esc(K.branch)}</b> · ${esc(st.name)} · กรอกย้อนหลังได้ ${K.d.def.editDays||3} วัน${mgr()?' (แอดมิน/HR แก้ได้ทุกวัน)':''}</span></div>
   ${locked?'<div class="note bad">เดือนนี้ปิดแล้ว แก้ไขไม่ได้ ติดต่อแอดมิน/HR</div>':tooOld?'<div class="note warn">วันนี้เกินเวลากรอกย้อนหลังแล้ว ให้แอดมิน/HR แก้ไขให้</div>':''}
   ${kind()==='adm'&&!mine.length?'<div class="note warn">เดือนนี้ยังไม่ได้รับมอบหมายหัวข้อ KPI · ให้ SPV ของคลังกำหนดผู้รับผิดชอบก่อน</div>':''}
   <p class="muted sm">เว้นว่าง = ยังไม่กรอก (ไม่นำมาคิด) · ใส่ 0 = ได้ 0 จริง · <b>ทุกหัวข้อที่กรอกต้องแนบรูปหลักฐาน</b> (หน้าจอ JMS หรือเอกสารสำนักงาน) หัวข้อละไม่เกิน 3 รูป</p>
@@ -175,7 +176,7 @@ function bindEntry(){const d=$('#e-d');if(!d)return;d.onchange=()=>{if(d.value){
     const day=K.d.branches[K.branch].days[K.date]||{v:{}},miss=[],noVal=[];
     if(!Object.keys(v).length){toast('ยังไม่ได้แก้ไขหัวข้อใด');return}
     st.kpis.filter(k=>canEditK(k)&&K.dirty.has(k.id)).forEach(k=>{const has=(v[k.id]!==''&&v[k.id]!=null)||(parts[k.id]||[]).some(x=>x!=='');const inp=$(`[data-kimg="${k.id}"]`),nf=inp?inp.files.length:0,old=((day.imgK||{})[k.id]||[]).length;
-      if(has&&!nf&&!old&&!money())miss.push(k.name);if(!has&&nf)noVal.push(k.name)});
+      if(has&&!nf&&!old&&!mgr())miss.push(k.name);if(!has&&nf)noVal.push(k.name)});
     if(miss.length){toast('ยังไม่ได้แนบรูปหลักฐาน: '+miss.join(', '));return}if(noVal.length){toast('แนบรูปแล้วแต่ยังไม่กรอกตัวเลข: '+noVal.join(', '));return}
     sv.disabled=true;sv.textContent='กำลังบันทึก…';
     try{const imgK={};for(const inp of $$('[data-kimg]'))if(inp.files.length)imgK[inp.dataset.kimg]=(await Promise.all([...inp.files].slice(0,3).map(readImg))).filter(Boolean);
@@ -235,7 +236,7 @@ function sumView(){const bs=branches(),M=money();
 
 // ---------- ผู้รับผิดชอบ ----------
 function asgView(){const B=K.d.branches[K.branch],st=setOf(K.branch),adm=B.staff.filter(x=>x.pos==='ADMIN'),spv=B.staff.filter(x=>x.pos==='SPV'||x.pos==='CRD');
-  const can=(kind()==='spv'&&K.d.who.branch===K.branch)||money(),locked=K.d.closed&&!money();
+  const can=(kind()==='spv'&&K.d.who.branch===K.branch)||mgr(),locked=K.d.closed&&!mgr();
   return `<div class="panel"><b>ผู้รับผิดชอบหัวข้อ KPI · คลัง ${esc(K.branch)} · ${mLabel(K.month)}</b>
    <p class="muted sm">SPV และผู้ช่วยหัวหน้าคลัง (CRD) รับผิดชอบทุกหัวข้อของคลังเสมอ (ประเมินเท่ากัน) · ติ๊กว่าธุรการ (ADMIN) คนไหนดูแลหัวข้อไหน → คนนั้นกรอกหัวข้อนั้นได้ และได้คะแนนจากหัวข้อนั้น · หนึ่งหัวข้อติ๊กได้หลายคน</p>
    ${!adm.length?'<div class="note warn">ยังไม่มีพนักงานตำแหน่ง ADMIN ของคลังนี้ในทะเบียนพนักงาน (เพิ่ม/แก้ตำแหน่งที่ระบบพนักงาน)</div>':''}
