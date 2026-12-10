@@ -486,7 +486,7 @@ function refundList(){return S.emp.filter(e=>inScope(e.branch)&&e.status==='พ�
   return{e,due:refundDate(e.endDate),fp:finalPay(e.endDate),dep:depSum(e.id),ded,net:Math.max(0,depSum(e.id)-ded),owe}}).sort((a,b)=>a.due-b.due)}
 function dueTag(d){const n=daysBetween(TODAY,d);return n<0?`<span class="pill p-bad">เลยกำหนด ${-n} วัน</span>`:n<=7?`<span class="pill p-warn">อีก ${n} วัน · เตรียมโอน</span>`:`<span class="pill p-n">อีก ${n} วัน</span>`}
 
-function expiring(){const out=[];const lim=addDays(TODAY,30);S.emp.filter(e=>e.status==='ทำงาน').forEach(e=>{[['ใบขับขี่',e.licExp],['ภาษีรถ/พ.ร.บ.',e.taxExp]].forEach(([k,v])=>{if(v&&/^\d{4}-/.test(v)&&D(v)<=lim)out.push({e,k,v,late:D(v)<TODAY})})});return out}
+function expiring(){const out=[];const lim=addDays(TODAY,30);S.emp.filter(e=>e.status==='ทำงาน').forEach(e=>{[['ใบขับขี่',e.licExp]].forEach(([k,v])=>{if(v&&/^\d{4}-/.test(v)&&D(v)<=lim)out.push({e,k,v,late:D(v)<TODAY})})});return out}
 const insNeed=e=>/นำจ่าย|ขับรถ/.test(e.pos)||!!(e.ins&&e.ins.notified);
 const eligDate=e=>e.start?addDays(D(e.start),INS_WAIT):null;
 function insStage(e){if(!insNeed(e))return '';const i=e.ins||{};
@@ -500,6 +500,7 @@ const blackOf=id=>S.black.find(b=>b.idCard===id);const isBlack=id=>!!blackOf(id)
 
 // ---------- render ----------
 function render(){_render();REAL.queue()}
+
 function _render(){
   syncResign();syncMoves();
   $('#sw-emp').setAttribute('aria-pressed',S.view==='emp');$('#sw-adm').setAttribute('aria-pressed',S.view==='adm');
@@ -643,7 +644,7 @@ function uniLabelsHtml(ppl,title){
    @media screen{body{background:#eee}.ulp{background:#fff;margin:0 auto 8mm;box-shadow:0 2px 10px rgba(0,0,0,.2)}}</style>
    <div class="noprint" style="font:15px sans-serif;padding:12px;max-width:210mm;margin:0 auto"><b>${esc(title)}</b> · ${ppl.length} คน · ${pages.length} แผ่น · ตอนพิมพ์ตั้ง <b>ขนาดจริง 100% (ไม่ย่อ/ไม่พอดีหน้า)</b> และปิดหัวกระดาษ-ท้ายกระดาษ</div>
    ${pages.map(pg=>`<div class="ulp">${pg.map(lab).join('')}</div>`).join('')}`}
-const uniMoney=()=>!!(S.role&&['admin','hr'].includes(S.role.role));   // ราคาเสื้อ/ตัดรอบ: แอดมิน + HR (ไม่ใช่เงินเดือน)
+const uniMoney=()=>!!(S.role&&['admin','hr','gm'].includes(S.role.role));   // ราคาเสื้อ/ตัดรอบ: แอดมิน + HR (ไม่ใช่เงินเดือน)
 function uniAdm(){const C=uniCfg(),M=uniMoney();const all=S.uniOrd.filter(o=>inScope(E(o.emp).branch||o.branch));
   const months=[...new Set(all.filter(uniOrdered).map(o=>o.payMonth).filter(Boolean).concat([uniPayMonth()]))].sort().reverse();
   const fm=S.uniM||'ทั้งหมด',fs=S.uniS||'ทั้งหมด',FS={'รอสั่งซื้อ (ยังไม่หัก)':o=>o.status===UNI_ST.wait&&!uniOrdered(o),'สั่งแล้ว รอแจก':o=>o.status===UNI_ST.wait&&uniOrdered(o)};
@@ -817,7 +818,9 @@ function docGaps(e){if(!e||e.status==='พ้นสภาพ'||e.profileDone===f
   if(vehNeed(e)){const exp=e.licExp&&e.licExp!==LIFE&&D(e.licExp)<TODAY;
     if(!has('f5')||exp)g.push(['f5',exp?'รูปใบขับขี่ (ใบเดิมหมดอายุ '+th(e.licExp)+')':'รูปใบขับขี่']);
     if(!e.licNo||!e.licExp||exp||(/นำจ่าย|รับพัสดุ/.test(e.pos)&&!e.plate))g.push(['d:lic',exp?'ใบขับขี่หมดอายุ (ต่ออายุแล้วแก้วันหมดอายุ)':'ข้อมูลใบขับขี่ / ทะเบียนรถ'])}
-  return g}
+  return g.filter(x=>!issClosed(e,x[0]))}
+const issClosed=(e,k)=>!!(e&&e.issOk&&e.issOk[k]);   // หลังบ้านกด "ปิดเรื่อง" แล้ว ไม่เตือนเรื่องนี้อีก
+const canIssClose=e=>!!(S.role&&(['admin','hr','gm'].includes(S.role.role)||(['spv','rm'].includes(S.role.role)&&inScope(e.branch))));
 const gapNotified=(e,k)=>S.fixReq.some(r=>r.emp===e.id&&r.status==='รอพนักงานแก้'&&r.items.includes(k));
 function gapView(e,who){const g=docGaps(e),files=g.filter(x=>!x[0].startsWith('d:')),data=g.filter(x=>x[0].startsWith('d:'));
   return `<section class="panel"><h2>เอกสาร / ข้อมูลที่ยังขาด</h2>${who}${g.length?`<p class="muted">ส่งให้ครบเพื่อให้ทะเบียนพนักงานสมบูรณ์ ถ้ายังไม่มีเอกสาร (เช่น ใบขับขี่หาย กำลังทำใหม่) ส่งได้ภายหลังเมื่อได้รับแล้ว</p>
@@ -1056,7 +1059,7 @@ function bindChat(){const sendTo=no=>{const m=S.msgs.find(x=>x.no===no);const t=
     const m={no:'MS-'+String(TODAY.getFullYear()+543).slice(2)+'-'+String(seq.ms++).padStart(4,'0'),emp:e.id,to:$('#ch-to').value,subject:sub||'ไม่มีหัวข้อ',date:iso(TODAY),status:'เปิด',log:[{at:nowStamp(),by:e.name,t:'emp',msg:t}],seenE:1,seenA:0,lastT:'emp'};S.msgs.push(m);S.chatSel=m.no;toast('ส่งแล้ว');render()}}
 // ---------- พิมพ์ / ดาวน์โหลดเอกสาร (แอดมิน + HR) ----------
 const docTitle=k=>{const [kind,ref]=k.split(':');const e=E(ref);return ({contract:'สัญญาจ้าง',consent:'หนังสือยินยอม',ack:'หนังสือรับทราบหักเงิน',profile:'แฟ้มประวัติ',card:'ใบรับบัตรประกัน',asset:'ใบรับทรัพย์สิน',app:'ใบสมัครงาน',appof:'ใบสมัครงาน',move:'หนังสือโยกย้าย',mvof:'หนังสือโยกย้าย',eval:'แบบประเมิน',pn:'ประกาศความเป็นส่วนตัว',resign:'ใบลาออก',clear:'ใบตรวจคืนทรัพย์สิน',warn:'หนังสือเตือน'}[kind]||'เอกสาร')+' '+(e&&e.name?e.name+' ':'')+(ref||'')};
-const canDocOut=()=>!!(S.role&&['admin','hr'].includes(S.role.role));
+const canDocOut=()=>!!(S.role&&['admin','hr','gm'].includes(S.role.role));
 function docStandalone(body,title){const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');const fonts=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.outerHTML).join('');
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(title)}</title>${fonts}<style>${css}\nbody{background:#fff;margin:0;padding:14mm}.letter{box-shadow:none;border:0;max-width:none;margin:0}.docbar,.noprint{display:block}img.sigthumb,.letter img{max-height:70px}@page{size:A4;margin:12mm}@media print{body{padding:0}.noprint,.docbar{display:none!important}}</style></head><body>${body}`}
 async function printHtml(body,title,pdf,logKey){const w=window.open('','_blank');if(!w)return toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ · อนุญาต pop-up แล้วลองใหม่');w.document.write('<p style="font:16px sans-serif;padding:20px">กำลังเตรียมเอกสาร…</p>');
@@ -1224,13 +1227,15 @@ function clockView(){if(!(S.who&&E(S.who)))return realLoginEmp();
 const statusPill=s=>`<span class="pill ${s==='อนุมัติ'||s==='ทำงาน'?'p-ok':s==='รออนุมัติ'||s==='รอตรวจสอบ'?'p-warn':s==='ไม่อนุมัติ'||s==='พ้นสภาพ'?'p-bad':'p-n'}">${s}</span>`;
 
 // ---------- admin ----------
-const ROLE_NAME={admin:'แอดมินบริษัท',hr:'HR',rm:'RM (ดูแลทุกสาขา)',spv:'หัวหน้างานสาขา (SPV)'};
+const ROLE_NAME={admin:'แอดมินบริษัท',hr:'HR',gm:'GM (ผู้จัดการทั่วไป · ทุกสาขา)',rm:'RM (ดูแลทุกสาขา)',spv:'หัวหน้างานสาขา (SPV)'};
 const inScope=b=>!S.role||!S.role.branch||b===S.role.branch;
 function orgFix(){if(typeof ATT==='undefined')return;ATT.geo=ATT.geo||{};BRANCHES.forEach(b=>{if(!ATT.geo[b])ATT.geo[b]={lat:0,lng:0,r:200};S.stock=S.stock||{};if(!S.stock[b])S.stock[b]={}})}
 function applyOrg(o){if(!o)return;if(Array.isArray(o.branches)&&o.branches.length)BRANCHES.splice(0,BRANCHES.length,...o.branches);if(Array.isArray(o.positions)&&o.positions.length)POSITIONS.splice(0,POSITIONS.length,...o.positions);if(!POSITIONS.includes('RM'))POSITIONS.unshift('RM');if(!POSITIONS.includes('GM'))POSITIONS.unshift('GM');if(o.apply&&typeof o.apply==='object'){Object.keys(APPLY_POS).forEach(k=>delete APPLY_POS[k]);Object.assign(APPLY_POS,o.apply);if(!Object.values(APPLY_POS).some(v=>v[0]==='RM'))APPLY_POS['ผู้จัดการภาค (RM)']=['RM',''];if(!Object.values(APPLY_POS).some(v=>v[0]==='GM'))APPLY_POS['ผู้จัดการทั่วไป (GM)']=['GM','']}orgFix()}
 function saveOrg(){S.org={branches:[...BRANCHES],positions:[...POSITIONS],apply:JSON.parse(JSON.stringify(APPLY_POS))};orgFix()}
-const canMoney=()=>!!(S.role&&S.role.role==='admin');   // ข้อมูลเงินเดือน/ค่าแรงของพนักงาน: เฉพาะแอดมินเท่านั้น
-const can=x=>{const r=S.role&&S.role.role;if(r==='admin')return true;if(r==='hr')return x!=='users';return ['approve','card'].includes(x)};
+const canMoney=()=>!!(S.role&&['admin','gm'].includes(S.role.role));   // ข้อมูลเงินเดือน/ค่าแรงของพนักงาน: เฉพาะแอดมินเท่านั้น
+const canOverHc=()=>!!(S.role&&['admin','hr','gm','spv','rm'].includes(S.role.role));   // อนุมัติรับเกินเกณฑ์ได้ (ต้องใส่เหตุผล · บันทึกชื่อผู้อนุมัติ)
+const isGM=()=>!!(S.role&&S.role.role==='gm');
+const can=x=>{const r=S.role&&S.role.role;if(r==='admin')return true;if(r==='gm')return x!=='users';if(r==='hr')return x!=='users';return ['approve','card'].includes(x)};
 function admLogin(){return realLoginBo();
   return `<div><h1>หลังบ้าน</h1><p class="muted">เฉพาะผู้ที่ได้รับสิทธิ์เท่านั้น</p></div>
   <section class="panel"><h2>เข้าสู่ระบบหลังบ้าน</h2>
@@ -1267,7 +1272,7 @@ function _admView(){
   const tabs=[['apps','ผู้สมัคร',pendA],['reg','ทะเบียนพนักงาน',pendE],['sum','สรุปจำนวนพนักงาน',0],['leave','ใบลา',pendL],['resign','ลาออก / เลิกจ้าง',pendR],['move','โยกย้าย / เปลี่ยนตำแหน่ง',S.moves.filter(m=>m.status==='รออนุมัติ'&&(inScope(m.from)||inScope(m.to))).length],['eval','ประเมินพนักงาน',evDue],['hc','อัตรากำลัง',hcPend],['warn','ใบเตือน',0],['jt','รหัส J&T',jtTodo],['ins','บัตรประกัน',insTodo],['asset','ทรัพย์สินบริษัท',assetOwed+openRepairs().length],['dep','เงินประกัน',can('dep')?rfDue:0],['exp','ใกล้หมดอายุ',ex.length],['time','ลงเวลาทำงาน',0]];
   {const mn=S.emp.filter(e=>inScope(e.branch)&&minorTasks(e).length).length;if(mn||S.emp.some(e=>inScope(e.branch)&&minorAtStart(e)))tabs.push(['minor','ลูกจ้างอายุต่ำกว่า 18',mn])}
   tabs.push(['pt','พาร์ทไทม์',S.emp.filter(e=>isPT(e)&&e.status==='รอตรวจสอบ'&&inScope(e.branch)).length]);
-  if(canMoney())tabs.push(['ctr','สัญญา '+CTR_YEAR.ver,S.contracts.filter(c=>c.status===CTR_ST.emp).length+S.emp.filter(e=>e.status!=='พ้นสภาพ'&&ctrKindOf(e)&&!ctrOf(e.id,ctrKindOf(e))).length]);
+  if(canMoney()&&!isGM())tabs.push(['ctr','สัญญา '+CTR_YEAR.ver,S.contracts.filter(c=>c.status===CTR_ST.emp).length+S.emp.filter(e=>e.status!=='พ้นสภาพ'&&ctrKindOf(e)&&!ctrOf(e.id,ctrKindOf(e))).length]);
   tabs.push(['gap','เอกสารไม่ครบ',S.emp.filter(e=>e.status!=='พ้นสภาพ'&&inScope(e.branch)&&docGaps(e).some(x=>!gapNotified(e,x[0]))).length]);
   tabs.push(['uni','ชุดยูนิฟอร์ม',S.uniOrd.filter(o=>o.status===UNI_ST.wait&&inScope(E(o.emp).branch)).length]);
   tabs.push(['chat','ข้อความพนักงาน',S.msgs.filter(msgVisible).reduce((a,m)=>a+(unreadA(m)?1:0),0)]);
@@ -1287,7 +1292,7 @@ function _admView(){
     <button type="button" data-stab="${pendA?'apps':pendL?'leave':pendR?'resign':'reg'}" title="กดเพื่อดูรายการ" class="stat ${pendL+pendR+pendE+pendA?'alert':''}"><b>${pendL+pendR+pendE+pendA}</b><span>รายการรออนุมัติ</span></button>
     <button type="button" data-stab="ins" title="กดเพื่อดูรายการ" class="stat ${insTodo?'alert':''}"><b>${insTodo}</b><span>บัตรประกันต้องดำเนินการ</span></button>
     ${rfNext?`<button type="button" data-stab="dep" title="กดเพื่อดูรายการ" class="stat ${daysBetween(TODAY,rfNext.due)<=7?'alert':''}"><b>${th(rfNext.due)}</b><span>คืนเงินประกันรอบถัดไป · ${rfL.filter(x=>iso(x.due)===iso(rfNext.due)).length} คน ${money(rfL.filter(x=>iso(x.due)===iso(rfNext.due)).reduce((a,x)=>a+x.net,0))} บาท</span></button>`:''}
-    ${(()=>{const n=act.length;const end=contractEnd(iso(TODAY));const dd=daysBetween(TODAY,end);return `<button type="button" data-stab="${canMoney()?'ctr':'reg'}" title="กดเพื่อดูรายการ" class="stat ${dd<=45?'alert':''}"><b>${n}</b><span>สัญญาสิ้นสุด ${th(end)} (อีก ${dd} วัน) ต้องทำสัญญาปีใหม่</span></button>`})()}
+    ${(()=>{const n=act.length;const end=contractEnd(iso(TODAY));const dd=daysBetween(TODAY,end);return `<button type="button" data-stab="${canMoney()&&!isGM()?'ctr':'reg'}" title="กดเพื่อดูรายการ" class="stat ${dd<=45?'alert':''}"><b>${n}</b><span>สัญญาสิ้นสุด ${th(end)} (อีก ${dd} วัน) ต้องทำสัญญาปีใหม่</span></button>`})()}
     ${(()=>{const n=S.resign.filter(r=>r.status==='อนุมัติ'&&!r.cleared&&D(r.lastDay)<=TODAY&&inScope(E(r.emp).branch)).length;return `<button type="button" data-stab="resign" title="กดเพื่อดูรายการ" class="stat ${n?'alert':''}"><b>${n}</b><span>ลาออกแล้ว ยังไม่เคลียร์วันออก (คืนของ / เงินประกัน)</span></button>`})()}
     <button type="button" data-stab="eval" title="กดเพื่อดูรายการ" class="stat ${evDue?'alert':''}"><b>${evDue}</b><span>ประเมินทดลองงานถึงกำหนด</span></button>
     <button type="button" data-stab="jt" title="กดเพื่อดูรายการ" class="stat ${jtTodo?'alert':''}"><b>${jtTodo}</b><span>รหัส J&T ต้องแจ้งปิด</span></button>
@@ -1346,7 +1351,7 @@ function appDetail(a){
       <label class="f">ประเภทค่าตอบแทน<select id="ap-paytype">${Object.keys(PAY_TYPES).map(t=>`<option ${t===defPay(appPos(pk.key)[0])?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f"><span id="ap-ratelab">${PAY_TYPES[defPay(appPos(pk.key)[0])]}</span><input id="ap-rate" inputmode="decimal" value="${defAmt(defPay(appPos(pk.key)[0]))}"></label>
       ${(()=>{const o=openReqs(a.branch,appPos(pk.key)[0]);return `<label class="f">ปิดคำขอเพิ่มคน<select id="ap-req">${o.map(r=>`<option value="${r.no}">${r.no} · ได้ ${fillsOf(r).length}/${r.qty} · อนุมัติ ${th(r.approvedDate||r.date)}</option>`).join('')}<option value="">ไม่ผูกกับคำขอ (แทนคนออก ฯลฯ)</option></select><small class="muted">${o.length?'ผูกเพื่อวัดผลการหาคนของ HR':'ไม่มีคำขอที่เปิดอยู่ของสาขา/ตำแหน่งนี้'}</small></label>`})()}</div>
-      ${(()=>{const rp=appPos(pk.key)[0];if(!HC_POS[rp])return '';const h=hcStatus(a.branch,rp);return h.canAdd?(h.act>=h.allow?`<div class="note warn">สาขา ${a.branch} ${HC_POS[rp]}เต็มเกณฑ์แล้ว แต่มีโควตาอนุมัติพิเศษเหลือ ${h.extra} คน</div>`:''):`<div class="note"><b>สาขา ${a.branch} ตำแหน่ง${HC_POS[rp]}เกินเกณฑ์แล้ว</b> มี ${h.act} คน ควรมี ${h.allow} คน (ยอดเฉลี่ย ${Math.round(h.avg).toLocaleString('th-TH')} ชิ้น/วัน) · ${S.role.role==='admin'?`แอดมินอนุมัติเกินเกณฑ์ได้<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ap-over" style="width:auto"> <b>ยืนยันอนุมัติเกินเกณฑ์</b></label><input id="ap-overwhy" placeholder="เหตุผล เช่น ทดแทนคนลาออก / ช่วงพีค" style="margin-top:6px">`:'อนุมัติไม่ได้จนกว่าแอดมินอนุมัติคำขอเพิ่มคน'}</div>`})()}<div class="row"><button class="btn ok" data-apok="${a.no}" ${isBlack(a.idCard)||a.blocked||(HC_POS[appPos(pk.key)[0]]&&!hcStatus(a.branch,appPos(pk.key)[0]).canAdd&&S.role.role!=='admin')?'disabled':''}>อนุมัติ → เข้าทะเบียน</button><button class="btn ghost sm" data-apst="นัดสัมภาษณ์">นัดสัมภาษณ์</button><button class="btn ghost sm" data-apst="ไม่ผ่าน">ไม่ผ่าน</button><button class="btn ghost sm" data-apst="สละสิทธิ์">สละสิทธิ์</button></div>`})()}
+      ${(()=>{const rp=appPos(pk.key)[0];if(!HC_POS[rp])return '';const h=hcStatus(a.branch,rp);return h.canAdd?(h.act>=h.allow?`<div class="note warn">สาขา ${a.branch} ${HC_POS[rp]}เต็มเกณฑ์แล้ว แต่มีโควตาอนุมัติพิเศษเหลือ ${h.extra} คน</div>`:''):`<div class="note"><b>สาขา ${a.branch} ตำแหน่ง${HC_POS[rp]}เกินเกณฑ์แล้ว</b> มี ${h.act} คน ควรมี ${h.allow} คน (ยอดเฉลี่ย ${Math.round(h.avg).toLocaleString('th-TH')} ชิ้น/วัน) · ${canOverHc()?`อนุมัติเกินเกณฑ์ได้ (ใส่เหตุผล ระบบบันทึกชื่อผู้อนุมัติ)<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ap-over" style="width:auto"> <b>ยืนยันอนุมัติเกินเกณฑ์</b></label><input id="ap-overwhy" placeholder="เหตุผล เช่น ทดแทนคนลาออก / ช่วงพีค" style="margin-top:6px">`:'อนุมัติไม่ได้จนกว่าจะอนุมัติคำขอเพิ่มคน'}</div>`})()}<div class="row"><button class="btn ok" data-apok="${a.no}" ${isBlack(a.idCard)||a.blocked||(HC_POS[appPos(pk.key)[0]]&&!hcStatus(a.branch,appPos(pk.key)[0]).canAdd&&!canOverHc())?'disabled':''}>อนุมัติ → เข้าทะเบียน</button><button class="btn ghost sm" data-apst="นัดสัมภาษณ์">นัดสัมภาษณ์</button><button class="btn ghost sm" data-apst="ไม่ผ่าน">ไม่ผ่าน</button><button class="btn ghost sm" data-apst="สละสิทธิ์">สละสิทธิ์</button></div>`})()}
   </div>`;
 }
 function moveForm(e){
@@ -1537,7 +1542,7 @@ function nudgePanel(){if(!S.role||S.role.role!=='admin')return '';const N=S.nudg
   <div class="fields"><label class="f">แจ้งใคร<select id="nd-to"><option value="">— เลือก —</option><option value="*">ทุกคน (HR / หัวหน้า / RM / GM)</option>${us.map(u=>`<option value="${esc(String(u.email).toLowerCase())}">${esc(u.name||u.email)} · ${esc(ROLE_NAME[u.role]||u.role)}${u.branch?' '+esc(u.branch):''}</option>`).join('')}</select></label><label class="f full">ข้อความ (ไม่บังคับ)<input id="nd-note" maxlength="300" placeholder="เช่น เคลียร์ใบลาและใบสมัครให้เสร็จภายในวันนี้"></label></div>
   <div class="row"><button class="btn ghost" id="nd-send">ส่งข้อความ</button><span class="muted sm">มีผลตอนผู้รับโหลดข้อมูลใหม่ / เข้าระบบครั้งถัดไป</span></div>
   ${Object.keys(N).length?`<div class="tablewrap"><table><tr><th>ผู้รับ</th><th>ข้อความ</th><th>แจ้งเมื่อ</th><th></th></tr>${Object.entries(N).map(([k,v])=>{const u=S.users.find(x=>String(x.email).toLowerCase()===k);return `<tr><td>${esc(u?(u.name||u.email)+' · '+(ROLE_NAME[u.role]||u.role):k)}</td><td style="white-space:normal">${esc(v.note||'-')}</td><td>${v.at?fmtAt(v.at):''}</td><td><button class="btn ghost sm" data-ndx="${esc(k)}">ยกเลิก</button></td></tr>`}).join('')}</table></div>`:''}</details>`}
-function remindPanel(){if(!S.role||!['admin','hr'].includes(S.role.role))return '';const brs=BRANCHES.map(b=>[b,spvPending(b)]);
+function remindPanel(){if(!S.role||!['admin','hr','gm'].includes(S.role.role))return '';const brs=BRANCHES.map(b=>[b,spvPending(b)]);
   return `<details class="panel" style="background:var(--bg)" ${S.rmOpen?'open':''} id="rm-box"><summary><b>📧 ส่งอีเมลตามหัวหน้าสาขา</b> <span class="muted">(ไม่ต้องกดก็ได้ · ทุกเช้า 08:00 ระบบส่งอีเมลสรุปงานค้างให้หัวหน้าทุกสาขาอัตโนมัติอยู่แล้ว · กดเมื่ออยากเร่งเป็นพิเศษ)</span></summary>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${brs.map(([b,n])=>`<label style="display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface)"><input type="radio" name="rm-br" value="${esc(b)}" style="width:auto" ${S.rmBr===b?'checked':''}> สาขา ${esc(b)} ${n?`<span class="pill p-bad">ค้าง ${n}</span>`:'<span class="pill p-ok">ไม่มีค้าง</span>'}</label>`).join('')}</div>
   <label class="f full">ข้อความถึงหัวหน้า (ไม่บังคับ)<input id="rm-note" maxlength="500" placeholder="เช่น ช่วยอนุมัติใบลาและดูใบสมัครภายในวันนี้ด้วยค่ะ"></label>
@@ -1571,7 +1576,8 @@ function docState(e,k){const v=(e.docs||{})[k];if(!v||v==='x')return null;const 
 // ข้อมูลพนักงานซ้ำ: เลขบัตรเดียวกัน หรือ ชื่อ+เบอร์เดียวกัน
 const dupKey=e=>{const id=String(e.idCard||'').replace(/\D/g,'');return{id:id.length===13?id:'',nm:String(e.name||'').replace(/\s+/g,'')}};
 function dupOf(e){if(!e)return[];const a=dupKey(e),sv=(S.dupSrv||{})[e.id]||[];return S.emp.filter(x=>x.id!==e.id&&(sv.includes(x.id)||(()=>{const b=dupKey(x);return (a.id&&a.id===b.id)||(a.nm.length>4&&a.nm===b.nm)})()))}
-function dataIssues(e){if(!e||e.status==='พ้นสภาพ')return [];if(e.profileDone===false)return [['d:profile','พนักงานยังกรอกข้อมูลไม่เสร็จ','bad']];
+function dataIssues(e){return _dataIssues(e).filter(x=>x[0]==='chk'||x[0]==='d:profile'||!issClosed(e,x[0]))}
+function _dataIssues(e){if(!e||e.status==='พ้นสภาพ')return [];if(e.profileDone===false)return [['d:profile','พนักงานยังกรอกข้อมูลไม่เสร็จ','bad']];
   const out=docGaps(e).map(([k,t])=>[k,'ขาด'+(t.startsWith('รูป')||t.startsWith('ข้อมูล')?'':' ')+t,'bad']);const add=(k,t,l='bad')=>{if(!out.some(x=>x[0]===k))out.push([k,t,l])};
   {const dp=dupOf(e);if(dp.length)add('d:dup','ชื่อ/เลขบัตรซ้ำกับ '+dp.map(x=>x.id+' ('+x.branch+')').join(', ')+' · ตรวจแล้วลบรายการที่ผิด')}
   const thNat=!e.nat||e.nat==='ไทย',p=nmSplit(e.name);
@@ -1591,10 +1597,12 @@ const issBad=e=>dataIssues(e).filter(x=>x[2]==='bad');
 function issCell(e){const I=dataIssues(e),b=I.filter(x=>x[2]==='bad'),w=I.find(x=>x[2]==='wait');if(e.status==='พ้นสภาพ')return '<span class="muted">-</span>';
   if(!I.length)return '<span class="pill p-ok">✓ ครบ</span>';
   return `${b.length?`<span class="pill p-bad">ต้องแก้ ${b.length}</span>`:''}${w?' <span class="pill p-warn">รอตรวจรูป</span>':''}<div class="iss-l">${b.slice(0,3).map(x=>esc(x[1])).join('<br>')}${b.length>3?'<br>+ อีก '+(b.length-3)+' เรื่อง':''}</div>`}
-function issBox(e){const I=dataIssues(e);if(!I.length)return e.status==='พ้นสภาพ'?'':'<div class="note ok">✓ ข้อมูลและเอกสารครบ ตรวจรูปแล้ว</div>';
+function issClosedList(e){const C=Object.entries(e.issOk||{});if(!C.length||!canIssClose(e))return '';
+  return `<details class="sm" style="margin-top:6px"><summary class="muted">ปิดเรื่องแล้ว ${C.length} เรื่อง</summary><ul style="margin:4px 0">${C.map(([k,v])=>`<li>${esc(v.t||k)} <span class="muted">· ปิดโดย ${esc(v.by||'-')} ${v.at?fmtAt(v.at):''}</span> <button type="button" class="btn ghost sm" data-issre="${e.id}|${esc(k)}">เปิดเรื่องใหม่</button></li>`).join('')}</ul></details>`}
+function issBox(e){const I=dataIssues(e);if(!I.length)return e.status==='พ้นสภาพ'?'':'<div class="note ok">✓ ข้อมูลและเอกสารครบ ตรวจรูปแล้ว'+issClosedList(e)+'</div>';
   const nt=I.filter(x=>x[2]==='bad'&&EMP_FIX(x[0])&&!gapNotified(e,x[0]));
-  return `<div class="note warn iss-box"><b>ต้องตรวจ / แก้ ${I.length} เรื่อง</b><ul>${I.map(x=>`<li class="${x[2]==='bad'?'bad':''}">${esc(x[1])}${x[2]==='bad'&&gapNotified(e,x[0])?' <span class="pill p-n">แจ้งพนักงานแล้ว</span>':''}</li>`).join('')}</ul>
-   <div class="row">${nt.length?`<button class="btn sm" data-issnote="${e.id}">แจ้งพนักงานให้แก้ (${nt.length} เรื่อง)</button>`:''}${I.some(x=>x[2]==='bad'&&!EMP_FIX(x[0])&&x[0]!=='d:profile')?'<span class="muted">ชื่อ / เลขบัตร / วันเกิด / วันเริ่มงาน / สาขา พนักงานแก้เองไม่ได้ ให้ HR กด "แก้ไขข้อมูลพนักงาน"</span>':''}${I.some(x=>x[0]==='chk')?'<span class="muted">ตรวจรูปที่ "ไฟล์แนบของพนักงาน" ด้านล่าง กด ✓ ชัด หรือ ✗ ส่งใหม่</span>':''}</div></div>`}
+  return `<div class="note warn iss-box"><b>ต้องตรวจ / แก้ ${I.length} เรื่อง</b><ul>${I.map(x=>`<li class="${x[2]==='bad'?'bad':''}">${esc(x[1])}${x[2]==='bad'&&gapNotified(e,x[0])?' <span class="pill p-n">แจ้งพนักงานแล้ว</span>':''}${x[2]==='bad'&&x[0]!=='d:profile'&&canIssClose(e)?` <button type="button" class="btn ghost sm iss-ok" data-issok="${e.id}|${esc(x[0])}" title="หลังบ้านแก้ให้แล้ว หรือตรวจแล้วโอเค ไม่ต้องเตือนเรื่องนี้อีก">✓ โอเค ปิดเรื่อง</button>`:''}</li>`).join('')}</ul>
+   <div class="row">${nt.length?`<button class="btn sm" data-issnote="${e.id}">แจ้งพนักงานให้แก้ (${nt.length} เรื่อง)</button>`:''}${I.some(x=>x[2]==='bad'&&!EMP_FIX(x[0])&&x[0]!=='d:profile')?'<span class="muted">ชื่อ / เลขบัตร / วันเกิด / วันเริ่มงาน / สาขา พนักงานแก้เองไม่ได้ ให้ HR กด "แก้ไขข้อมูลพนักงาน"</span>':''}${I.some(x=>x[0]==='chk')?'<span class="muted">ตรวจรูปที่ "ไฟล์แนบของพนักงาน" ด้านล่าง กด ✓ ชัด หรือ ✗ ส่งใหม่</span>':''}</div>${issClosedList(e)}</div>`}
 function issNotify(e){const nt=dataIssues(e).filter(x=>x[2]==='bad'&&EMP_FIX(x[0])&&!gapNotified(e,x[0]));if(!nt.length)return 0;
   S.fixReq.push({no:'FX-'+String(TODAY.getFullYear()+543).slice(2)+'-'+String(seq.fx++).padStart(4,'0'),emp:e.id,date:iso(TODAY),by:S.role.name,items:nt.map(x=>x[0]),status:'รอพนักงานแก้',auto:'iss',log:[{at:nowStamp(),by:S.role.name,t:'adm',msg:'ข้อมูล / เอกสารต้องแก้: '+nt.map(x=>x[1]).join(' · ')+' · รูปเอกสารต้องถ่ายให้เห็นชัด อ่านออกทุกตัวอักษร เอกสารเต็มกรอบ ไม่เบลอ ไม่มีแสงสะท้อน'}]});return nt.length}
 function docRevBar(e,k){const c=docState(e,k);if(!c)return '';const lab=DOC_LABELS[k]||k;
@@ -1629,12 +1637,12 @@ function minorGate(x,go){const r=minorEval(x);if(r.lvl==='ok')return go();
   document.body.appendChild(w);const close=()=>w.remove();w.querySelector('#mg-x').onclick=close;w.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   const ok=w.querySelector('#mg-ok'),g=w.querySelector('#mg-go');if(ok)ok.onchange=()=>{g.disabled=!ok.checked};if(g)g.onclick=()=>{close();go()};(g?ok:w.querySelector('#mg-x')).focus()}
 function minorAtStart(e){return !!(e&&e.dob&&e.start&&ageAt(e.dob,e.start)<18)}
-function minorTasks(e){if(!minorAtStart(e))return [];const L=[];
-  if(!e.labIn&&e.status!=='รอตรวจสอบ')L.push({k:'in',due:iso(addDays(D(e.start),15)),t:'แจ้งเข้า (เริ่มงาน '+th(e.start)+')'});
-  if(e.status==='พ้นสภาพ'&&e.endDate&&ageAt(e.dob,e.endDate)<18&&!e.labOut)L.push({k:'out',due:iso(addDays(D(e.endDate),7)),t:'แจ้งออก (ออก '+th(e.endDate)+')'});
+function minorTasks(e){if(!minorAtStart(e))return [];const L=[],nowMinor=ageAt(e.dob)<18;   // อายุครบ 18 แล้ว (และพ้นกำหนดแจ้งแล้ว) = ไม่ต้องแจ้ง
+  if(!e.labIn&&e.status!=='รอตรวจสอบ'&&e.status!=='พ้นสภาพ'&&(nowMinor||TODAY<=addDays(D(e.start),15)))L.push({k:'in',due:iso(addDays(D(e.start),15)),t:'แจ้งเข้า (เริ่มงาน '+th(e.start)+')'});
+  if(e.status==='พ้นสภาพ'&&e.endDate&&ageAt(e.dob,e.endDate)<18&&!e.labOut&&(nowMinor||TODAY<=addDays(D(e.endDate),7)))L.push({k:'out',due:iso(addDays(D(e.endDate),7)),t:'แจ้งออก (ออก '+th(e.endDate)+')'});
   return L}
 const dueTxt=d=>{const n=daysBetween(TODAY,D(d));return n<0?`<span class="pill p-bad">เกินกำหนด ${-n} วัน</span>`:n<=3?`<span class="pill p-bad">เหลือ ${n} วัน</span>`:`<span class="pill p-warn">เหลือ ${n} วัน</span>`};
-function minorAdm(){const L=S.emp.filter(e=>inScope(e.branch)&&minorAtStart(e)&&(ageAt(e.dob)<18||minorTasks(e).length||e.labIn&&!e.labOut&&e.status==='พ้นสภาพ'));
+function minorAdm(){const L=S.emp.filter(e=>inScope(e.branch)&&minorAtStart(e)&&(ageAt(e.dob)<18||minorTasks(e).length));
   const todo=L.filter(e=>minorTasks(e).length);const f=S.mnF||'todo';const show=f==='todo'?todo:L;
   const row=e=>{const T=minorTasks(e),ag=ageAt(e.dob);const form=S.mnRec&&S.mnRec.id===e.id;
     return `<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}<br><small class="muted">${esc(posLabel(e.pos,e.type))} · ${e.branch}</small></td><td>${th(e.dob)}<br><small>อายุ ${ag} ปี · ครบ 18 ${th(age18(e.dob))}</small></td><td>${th(e.start)}${e.endDate?'<br><small>ออก '+th(e.endDate)+'</small>':''}</td>
@@ -2223,7 +2231,7 @@ function headSum(){const Q=S.hsq||{st:'ทำงาน'},brs=BRANCHES.filter(inS
   <div class="tablewrap"><table><tr><th>ตำแหน่ง</th>${brs.map(b=>`<th class="num">${b}</th>`).join('')}<th class="num">รวม</th></tr>
   ${rows.map(p=>`<tr><td><b>${esc(posLabel(p,''))||esc(p)}</b></td>${brs.map(b=>cell(b,p)).join('')}<td class="num"><b>${L.filter(e=>e.pos===p).length}</b></td></tr>`).join('')||`<tr><td colspan="${brs.length+2}" class="muted">ไม่มีพนักงาน</td></tr>`}
   <tr style="background:var(--bg)"><td><b>รวม</b></td>${brs.map(b=>`<td class="num"><b>${tot(b)}</b></td>`).join('')}<td class="num"><b>${L.length}</b></td></tr></table></div>
-  ${(()=>{const ov=S.emp.filter(e=>e.overHc&&brs.includes(e.branch)&&e.status!=='พ้นสภาพ');return ov.length?`<h3>อนุมัติเกินเกณฑ์ (โดยแอดมิน)</h3><div class="tablewrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>สาขา</th><th>ตำแหน่ง</th><th>เหตุผล</th><th>อนุมัติโดย</th></tr>${ov.map(e=>`<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${esc(posLabel(e.pos,''))}</td><td>${esc(e.overHc.why)} <small class="muted">(ตอนนั้นมี ${e.overHc.act} / เกณฑ์ ${e.overHc.allow})</small></td><td>${esc(e.overHc.by)}<br><small class="muted">${esc(String(e.overHc.at).replace('T',' ').slice(0,16))}</small></td></tr>`).join('')}</table></div>`:''})()}</div>`}
+  ${(()=>{const ov=S.emp.filter(e=>e.overHc&&brs.includes(e.branch)&&e.status!=='พ้นสภาพ');return ov.length?`<h3>อนุมัติรับเกินเกณฑ์</h3><div class="tablewrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>สาขา</th><th>ตำแหน่ง</th><th>เหตุผล</th><th>อนุมัติโดย</th></tr>${ov.map(e=>`<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${esc(posLabel(e.pos,''))}</td><td>${esc(e.overHc.why)} <small class="muted">(ตอนนั้นมี ${e.overHc.act} / เกณฑ์ ${e.overHc.allow})</small></td><td>${esc(e.overHc.by)}<br><small class="muted">${esc(String(e.overHc.at).replace('T',' ').slice(0,16))}</small></td></tr>`).join('')}</table></div>`:''})()}</div>`}
 // แก้ไขใบสมัคร (ช่วยผู้สมัครแก้ข้อมูลที่กรอกผิด) · เก็บประวัติว่าใครแก้อะไร
 const APP_EF=[['title','คำนำหน้า','sel',['นาย','นาง','นางสาว']],['name','ชื่อ-นามสกุล (ไม่ต้องใส่คำนำหน้า)'],['nick','ชื่อเล่น'],['dob','วันเกิด','date'],['nat','สัญชาติ','sel',['ไทย','เมียนมา','กัมพูชา','ลาว','อื่น ๆ']],['idCard','เลขบัตร / พาสปอร์ต'],['phone','เบอร์โทร'],['addr','ที่อยู่','area'],['emerg','ผู้ติดต่อฉุกเฉิน (ชื่อ ความสัมพันธ์ เบอร์)'],['acct','เลขบัญชีกสิกร'],['branch','สาขาที่สะดวก','sel',BRANCHES],['via','สมัครผ่านช่องทาง','sel',['',...APP_VIA]],['viaWho','ชื่อคนที่รับสมัคร / คนที่แนะนำ'],['avail','เริ่มงานได้วันที่','date'],['licNo','เลขใบขับขี่'],['licExp','ใบขับขี่หมดอายุ','date'],['plate','ทะเบียนรถ'],['wp','เลขใบอนุญาตทำงาน (ต่างชาติ)'],['wpExp','ใบอนุญาตทำงานหมดอายุ','date']];
 function appEditForm(a){return `<div class="panel" style="background:var(--surface);border:2px solid var(--brand,#b3141f)"><h3 style="margin-top:0">แก้ไขข้อมูลใบสมัคร ${a.no}</h3><p class="muted sm">แก้เฉพาะช่องที่ผู้สมัครกรอกผิด · ระบบเก็บประวัติว่าใครแก้ช่องไหน จากอะไรเป็นอะไร</p><div class="fields">${APP_EF.map(([k,l,t,o])=>{const v=a[k]==null?'':String(a[k]);return `<label class="f${t==='area'?' full':''}">${l}${t==='sel'?`<select data-aef="${k}">${(o.includes(v)||!v?o:[v,...o]).map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:t==='area'?`<textarea data-aef="${k}" rows="2">${esc(v)}</textarea>`:`<input data-aef="${k}" ${t==='date'?'type="date"':''} value="${esc(v)}">`}</label>`}).join('')}
@@ -3308,7 +3316,7 @@ function pdpaRec(who,name,via,opts){S.pdpaCons.push({who,name,kind:'notice',ver:
 const consNow=(who,k)=>{const r=S.pdpaCons.filter(c=>c.who===who&&c.kind===k).pop();return r?r.val:false};
 const noticeOk=who=>S.pdpaCons.some(c=>c.who===who&&c.kind==='notice'&&c.ver===PDPA.ver);
 const maskIdc=v=>v?v.slice(0,1)+'-xxxx-xxxxx-'+v.slice(10,12)+'-'+v.slice(12):'-';
-const canReveal=()=>S.role&&['admin','hr'].includes(S.role.role);
+const canReveal=()=>S.role&&['admin','hr','gm'].includes(S.role.role);
 function pdShow(e,what){const k=e.id+'|'+what,v=what==='id'?e.idCard:e.acct;if(!v)return '-';if(S.reveal[k])return esc(v)+' <small class="muted">(เปิดดูแล้ว · บันทึกไว้)</small>';
   return (what==='id'?maskIdc(v):maskAcct(v))+(canReveal()?` <button class="btn ghost sm" data-reveal="${k}">ดูเต็ม</button>`:'')}
 // --- พนักงาน ---
@@ -3483,6 +3491,12 @@ function bind(){
   document.querySelectorAll('[data-mnrec]').forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.mnrec.split('|');S.mnRec={id,k};render()});
   {const sv=$('#mn-save');if(sv)sv.onclick=()=>{const e=E(S.mnRec.id),d=$('#mn-d').value;if(!d)return toast('ใส่วันที่แจ้ง');e[S.mnRec.k==='in'?'labIn':'labOut']={date:d,ref:$('#mn-ref').value.trim(),by:S.role.name,at:nowStamp()};e.updated=iso(TODAY);toast('บันทึก'+(S.mnRec.k==='in'?'แจ้งเข้า':'แจ้งออก')+'แล้ว');S.mnRec=null;render()};const x=$('#mn-x');if(x)x.onclick=()=>{S.mnRec=null;render()}}
   document.querySelectorAll('[data-issf]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.issf.split('|');document.querySelectorAll('.reg-f').forEach(f=>{f.value=f.dataset.k===k?v:''});const f=document.querySelector(`.reg-f[data-k="${k}"]`);if(f)f.dispatchEvent(new Event('change'));const t=document.querySelector('#reg-count');if(t&&t.scrollIntoView)t.scrollIntoView({block:'start'})});
+  document.querySelectorAll('[data-issok]').forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.issok.split('|'),e=E(id);if(!e||!canIssClose(e))return;
+    const it=_dataIssues(e).find(x=>x[0]===k);e.issOk=Object.assign({},e.issOk||{},{[k]:{by:S.role.name,at:nowStamp(),t:it?it[1]:k}});
+    S.fixReq.filter(r=>r.emp===id&&['รอพนักงานแก้','พนักงานแก้แล้ว'].includes(r.status)&&(r.items||[]).includes(k)).forEach(r=>{const left=r.items.filter(x=>x!==k&&!issClosed(e,x)&&_dataIssues(e).some(y=>y[0]===x));
+      r.log=(r.log||[]).concat([{at:nowStamp(),by:S.role.name,t:'adm',msg:'หลังบ้านปิดเรื่อง: '+(it?it[1]:k)}]);if(!left.length){r.status='เรียบร้อย';r.closedBy=S.role.name;r.closedAt=nowStamp()}});
+    toast('ปิดเรื่องแล้ว');render()});
+  document.querySelectorAll('[data-issre]').forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.issre.split('|'),e=E(id);if(!e||!canIssClose(e))return;const o=Object.assign({},e.issOk||{});delete o[k];e.issOk=o;toast('เปิดเรื่องใหม่แล้ว');render()});
   document.querySelectorAll('[data-issnote]').forEach(b=>b.onclick=()=>{const e=E(b.dataset.issnote);const n=issNotify(e);toast(n?'แจ้ง '+e.name+' ให้แก้ '+n+' เรื่องแล้ว (ขึ้นในหน้าพนักงาน + แท็บแจ้งแก้ไข)':'แจ้งไปแล้ว');render()});
   document.querySelectorAll('[data-docok]').forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.docok.split('|');const e=E(id);docSet(e,k,'ok');S.docRej=null;e.updated=iso(TODAY);toast('ตรวจรูป'+(DOC_LABELS[k]||k)+': ชัด ใช้ได้');render()});
   document.querySelectorAll('[data-docbad]').forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.docbad.split('|');S.docRej=S.docRej&&S.docRej.id===id&&S.docRej.k===k?null:{id,k};render()});
@@ -3510,7 +3524,7 @@ function bind(){
   document.querySelectorAll('[data-apok]').forEach(b=>b.onclick=()=>{const a=S.apps.find(x=>x.no===b.dataset.apok);{const _p=appPos(apPick(a).key)[0];if(!b.__mg){minorGate({name:a.title+a.name,dob:a.dob,pos:_p,start:($('#ap-start')||{}).value},()=>{b.__mg=1;b.onclick();b.__mg=0});return}}
     if(S.emp.some(e=>e.idCard===a.idCard&&e.status==='ทำงาน')){toast('เลขบัตรนี้มีในทะเบียนแล้ว');return}
     const pk=apPick(a),[pos,type]=appPos(pk.key);const br0=$('#ap-br').value;let overHc=null;
-    if(HC_POS[pos]&&!hcStatus(br0,pos).canAdd){if(S.role.role!=='admin'){toast('สาขา '+br0+' ตำแหน่ง'+HC_POS[pos]+' เกินเกณฑ์แล้ว · ต้องให้แอดมินอนุมัติ');return}
+    if(HC_POS[pos]&&!hcStatus(br0,pos).canAdd){if(!canOverHc()){toast('สาขา '+br0+' ตำแหน่ง'+HC_POS[pos]+' เกินเกณฑ์แล้ว · ต้องให้หัวหน้า/แอดมินอนุมัติ');return}
       const ok=($('#ap-over')||{}).checked,why=(($('#ap-overwhy')||{}).value||'').trim();if(!ok||!why){toast('อนุมัติเกินเกณฑ์: ติ๊กยืนยัน และใส่เหตุผลก่อน');return}
       const h=hcStatus(br0,pos);overHc={by:S.role.name,at:nowStamp(),why,act:h.act,allow:h.allow}}
     if(HC_POS[pos]&&!overHc){const h=hcStatus(br0,pos);if(!h.canAdd){toast('สาขา '+br0+' '+HC_POS[pos]+'เกินเกณฑ์ ต้องขอเพิ่มคนก่อน');return}if(h.act>=h.allow&&!(($('#ap-req')||{}).value)){toast('สาขาเต็มเกณฑ์ ต้องเลือกคำขอเพิ่มคนที่อนุมัติแล้ว');return}}
@@ -3776,7 +3790,7 @@ REAL.afterBind=function(){
   on('#rl-cp',()=>{S.cpOpen=!S.cpOpen;_render()});
   // รูป/ไฟล์ที่เก็บใน Drive
   document.querySelectorAll('img[src^="drive:"],img[data-drive]').forEach(im=>{const id=(im.getAttribute('src')||'').startsWith('drive:')?im.getAttribute('src'):im.dataset.drive;im.removeAttribute('src');im.dataset.drive=id;REAL.blob(id).then(u=>{if(u.startsWith('data:image'))im.src=u}).catch(()=>{})});
-  document.querySelectorAll('[data-dzoom]').forEach(b=>b.onclick=async()=>{try{const u=await REAL.blob(b.dataset.dzoom);const nm=(b.querySelector('span')||{}).textContent||'file',okDl=S.role&&['admin','hr'].includes(S.role.role),ext=(u.match(/^data:[^/]+\/([a-z0-9]+)/)||[,'bin'])[1].replace('jpeg','jpg');const dl=$('#lb-dl');if(dl){dl.hidden=!okDl;dl.href=u;dl.download=nm+'.'+ext;dl.onclick=()=>{api('log',{detail:'file '+nm+' '+b.dataset.dzoom}).catch(()=>{})}}if(u.startsWith('data:image')){$('#lb-img').src=u;$('#lb-t').textContent=nm;$('#lb').hidden=false}else if(okDl){const a=document.createElement('a');a.href=u;a.download=nm+'.'+ext;document.body.appendChild(a);a.click();a.remove();api('log',{detail:'file '+nm}).catch(()=>{})}else{const w=window.open();if(w)w.document.write('<iframe src="'+u+'" style="border:0;width:100%;height:100vh"></iframe>')}}catch(e){toast(e.message)}});
+  document.querySelectorAll('[data-dzoom]').forEach(b=>b.onclick=async()=>{try{const u=await REAL.blob(b.dataset.dzoom);const nm=(b.querySelector('span')||{}).textContent||'file',okDl=S.role&&['admin','hr','gm'].includes(S.role.role),ext=(u.match(/^data:[^/]+\/([a-z0-9]+)/)||[,'bin'])[1].replace('jpeg','jpg');const dl=$('#lb-dl');if(dl){dl.hidden=!okDl;dl.href=u;dl.download=nm+'.'+ext;dl.onclick=()=>{api('log',{detail:'file '+nm+' '+b.dataset.dzoom}).catch(()=>{})}}if(u.startsWith('data:image')){$('#lb-img').src=u;$('#lb-t').textContent=nm;$('#lb').hidden=false}else if(okDl){const a=document.createElement('a');a.href=u;a.download=nm+'.'+ext;document.body.appendChild(a);a.click();a.remove();api('log',{detail:'file '+nm}).catch(()=>{})}else{const w=window.open();if(w)w.document.write('<iframe src="'+u+'" style="border:0;width:100%;height:100vh"></iframe>')}}catch(e){toast(e.message)}});
   // GPS จริงในหน้าลงเวลา
   {const rb=$('#c-gpsre');if(rb)rb.onclick=()=>{if(REAL.gpsW!=null)navigator.geolocation.clearWatch(REAL.gpsW);REAL.gpsW=null;S.gpsErr=null;S.gps=null;S.gpsShown=false;REAL.gpsLo=0;_render()}}
   if($('.cam')&&S.page!=='card'&&!REAL.gpsW&&navigator.geolocation){const ok=p=>{S.gpsErr=null;const was=S.gps&&geoState(E(S.who)).ok;S.gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),at:Date.now()};const now=geoState(E(S.who)).ok;if((was!==now||!S.gpsShown)&&!S.shot){S.gpsShown=true;_render()}else{const pl=document.querySelector('.cam .pill');if(pl)pl.textContent=geoState(E(S.who)).txt}};
@@ -3794,7 +3808,7 @@ function geoReal(e){if(typeof freeGeo==='function'&&freeGeo(e))return{ok:true,di
   if(S.gps.acc>ATT.accMax)return{ok:false,dist:d,txt:'สัญญาณ GPS คลาดเคลื่อน '+S.gps.acc+' ม. (ต้องไม่เกิน '+ATT.accMax+')'+(S.gps.acc>=1000?' · มือถือส่งตำแหน่งแบบคร่าวๆ ให้เปิด "ตำแหน่งที่แม่นยำ" ของเบราว์เซอร์/แอป แล้วโหลดหน้าใหม่':' ลองใหม่ในที่โล่ง'),acc:1};
   return d<=g.r?{ok:true,dist:d,txt:'อยู่ในพื้นที่สาขา '+e.branch+' ห่าง '+d+' ม.'}:{ok:false,dist:d,txt:'อยู่นอกรัศมีสาขา '+e.branch+' (ห่าง '+(d>=1000?(d/1000).toFixed(1)+' กม.':d+' ม.')+' · รัศมี '+g.r+' ม.) ลงเวลาไม่ได้'}}
 const gpsF=sfx=>S.gps?{['lat'+(sfx||'')]:S.gps.lat,['lng'+(sfx||'')]:S.gps.lng,['acc'+(sfx||'')]:S.gps.acc,lat:S.gps.lat,lng:S.gps.lng,acc:S.gps.acc}:{};
-async function getDL(){if(!S.role||!['admin','hr'].includes(S.role.role)){toast('ดาวน์โหลดได้เฉพาะแอดมินและ HR');return null}
+async function getDL(){if(!S.role||!['admin','hr','gm'].includes(S.role.role)){toast('ดาวน์โหลดได้เฉพาะแอดมินและ HR');return null}
   return{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);api('log',{detail:filename}).catch(()=>{})}}}
 const readImgReal=f=>new Promise(r=>{if(!f)return r('');if(!/^image\//.test(f.type)){const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);return}
   const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)};im.src=u});
