@@ -3608,12 +3608,21 @@ function bind(){
         Object.assign(e,{ptime:!!g('#a-ptime'),name:g('#a-title')+g('#a-name'),sex:g('#a-title')==='นาย'?'ชาย':'หญิง',dob:g('#a-dob'),phone:g('#a-phone'),branch:g('#a-branch'),pos,type,start:g('#a-start'),jms,jmsSelf:jms?iso(TODAY):'',acct:g('#a-acct'),bk2:readBk2('a'),jmsName:g('#a-jmsname'),jmsNeed:($('#a-nojms')||{}).checked&&!jms?'no':undefined,address:g('#a-addr'),nick:g('#a-nick'),nat:g('#a-nat'),military:g('#a-title')==='นาย'?g('#a-mil'):'',pin:g('#a-pin'),emerg:g('#a-ename')+' ('+g('#a-erel')+') '+g('#a-ephone'),status:merged&&e.status==='ทำงาน'?'ทำงาน':'รอตรวจสอบ',source:merged&&e.source?e.source:'พนักงานเดิม (กรอกย้อนหลัง)',profileDone:true,updated:iso(TODAY)});
         if(veh)Object.assign(e,{licNo:g('#a-lic'),licExp:licVal('a-licexp'),plate:g('#a-plate'),taxExp:g('#a-taxexp')});
         document.querySelectorAll('.a-asset').forEach(i=>{const n=+i.value||0;if(n>0)S.assets.push({no:'AS-'+String(seq.as++).padStart(4,'0'),emp:e.id,type:i.dataset.t,detail:'พนักงานแจ้งเอง รอหัวหน้าตรวจ',qty:n,issued:e.start,by:'พนักงานแจ้งเอง',returned:''})});
-        if(guardian)e.guardian=guardian;e.sign=sg;e.docs=Object.assign({},e.docs,await readDocs());delete S.sigs['sg-guard'];ackRec(e.id,sg,nowStamp());pdpaRec(e.id,e.name,'ลงทะเบียนพนักงานเดิม');delete S.sigs['sg-apply'];S.who=e.id;S.newReg=null;S.page='oldreg';S.oldDone={name:e.name,id:e.id,merged};render();scrollTo(0,0);return}
+        if(guardian)e.guardian=guardian;e.sign=sg;e.docs=Object.assign({},e.docs,await readDocs());delete S.sigs['sg-guard'];ackRec(e.id,sg,nowStamp());pdpaRec(e.id,e.name,'ลงทะเบียนพนักงานเดิม');
+        {const btn=$('#a-send'),msg=$('#a-msg');if(btn){btn.disabled=true;btn.textContent='กำลังส่งข้อมูล…'}msg.style.color='';msg.textContent='กำลังส่งข้อมูลและรูปเอกสาร… อย่าปิดหน้านี้';
+         const res=await REAL.flushWait();if(!res.ok&&(res.net||(res.errs||[]).some(x=>x.c==='emp'))){if(!merged)S.emp=S.emp.filter(x=>x!==e);if(btn){btn.disabled=false;btn.textContent='ส่งข้อมูล'}msg.style.color='var(--bad)';msg.innerHTML='<b>ส่งข้อมูลไม่สำเร็จ</b> · '+esc(res.err||'')+' · กดส่งอีกครั้ง';msg.scrollIntoView({block:'center'});return}
+         if(REAL.takeSnap)REAL.takeSnap()}
+        delete S.sigs['sg-apply'];S.who=e.id;S.newReg=null;S.page='oldreg';S.oldDone={name:e.name,id:e.id,merged};render();scrollTo(0,0);return}
       if(S.apps.some(a=>a.idCard===g('#a-id')&&a.status!=='ไม่ผ่าน'&&a.status!=='สละสิทธิ์')){$('#a-msg').textContent='เลขบัตรนี้สมัครไว้แล้ว รอเจ้าหน้าที่ติดต่อกลับ';return}
       const files=[1,2,3,4,5,6].filter(i=>$('#a-f'+i)&&$('#a-f'+i).files.length).length;
       const a={no:'AP-69-'+String(seq.ap++).padStart(4,'0'),date:iso(TODAY),pos:p,ptime:!!g('#a-ptime'),branch:g('#a-branch'),avail:g('#a-avail'),title:g('#a-title'),name:g('#a-name'),sex:g('#a-title')==='นาย'?'ชาย':'หญิง',dob:g('#a-dob'),idCard:isTH(g('#a-nat'))?g('#a-id'):g('#a-id').toUpperCase(),phone:g('#a-phone'),addr:g('#a-addr'),nick:g('#a-nick'),nat:g('#a-nat'),wp:($('#a-wp')||{value:''}).value.trim(),wpExp:($('#a-wpexp')||{value:''}).value,pin:g('#a-pin'),emerg:g('#a-ename')+' ('+g('#a-erel')+') '+g('#a-ephone'),acct:g('#a-acct'),bk2:readBk2('a'),military:g('#a-title')==='นาย'?g('#a-mil'):'',files,status:'รอพิจารณา',ocrId:'รออ่านจากรูปบัตร',via:($('#a-via')||{value:''}).value,viaWho:($('#a-viawho')||{value:''}).value.trim()};
       if(veh)Object.assign(a,{licNo:g('#a-lic'),licExp:licVal('a-licexp'),plate:g('#a-plate'),taxExp:g('#a-taxexp')});
-      if(guardian)a.guardian=guardian;a.sign=sg;a.ackAt=nowStamp();a.docs=await readDocs();delete S.sigs['sg-guard'];pdpaRec(a.no,a.title+a.name,'ใบสมัคร',{keepApp:$('#a-keep')&&$('#a-keep').checked});delete S.sigs['sg-apply'];S.apps.push(a);S.applied=a;render();scrollTo(0,0)}}
+      if(guardian)a.guardian=guardian;a.sign=sg;a.ackAt=nowStamp();a.docs=await readDocs();delete S.sigs['sg-guard'];pdpaRec(a.no,a.title+a.name,'ใบสมัคร',{keepApp:$('#a-keep')&&$('#a-keep').checked});S.apps.push(a);
+      const btn=$('#a-send'),msg=$('#a-msg');if(btn){btn.disabled=true;btn.textContent='กำลังส่งใบสมัคร…'}msg.style.color='';msg.textContent='กำลังส่งใบสมัครและรูปเอกสาร… อย่าปิดหน้านี้ (อาจใช้เวลา 10–30 วินาที)';
+      const res=await REAL.flushWait();
+      if(!res.ok&&res.errs&&res.errs.some(x=>x.c==='apps')||res.net){S.apps=S.apps.filter(x=>x!==a);REAL.takeSnap&&!res.net&&REAL.takeSnap();if(btn){btn.disabled=false;btn.textContent='ส่งใบสมัคร'}msg.style.color='var(--bad)';
+        msg.innerHTML='<b>ส่งใบสมัครไม่สำเร็จ</b> · '+esc(res.err||'')+(res.net?' · ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง (ข้อมูลที่กรอกยังอยู่)':' · แก้ไขแล้วกดส่งอีกครั้ง');msg.scrollIntoView({block:'center'});return}
+      if(REAL.takeSnap)REAL.takeSnap();delete S.sigs['sg-apply'];S.applied=a;render();scrollTo(0,0)}}
   on('#a-again','onclick',()=>{S.applied=null;render()});
   document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{const x=DEMO_ACC()[+b.dataset.demo];$('#lg-id').value=x[1];$('#lg-ph').value=x[2];$('#lg-msg').textContent='';});
   on('#logout','onclick',()=>{S.who=null;S.newReg=null;S.photo=null;S.shot=null;S.page='home';render()});
@@ -3761,6 +3770,15 @@ REAL.flush=async function(){if(REAL.busy){REAL.again=true;return}const ops=REAL.
     if((r.renames||[]).length||(r.fixes||[]).some(x=>x.c==='punch'))_render();
   }catch(e){toast(String(e.message||e));REAL.status('บันทึกไม่สำเร็จ');try{await REAL.reload()}catch(_){}}
   finally{REAL.busy=false;if(REAL.again){REAL.again=false;REAL.flush()}}};
+// ส่งแล้วรอผลจากเซิร์ฟเวอร์จริง (ใช้กับใบสมัคร / ลงทะเบียนพนักงานเดิม) → ถ้าไม่สำเร็จจะบอกทันที ไม่ขึ้นว่าส่งแล้ว
+REAL.flushWait=async function(){if(!REAL.api||!REAL.loaded)return{ok:true};for(let i=0;i<240&&REAL.busy;i++)await new Promise(r=>setTimeout(r,250));
+  const ops=REAL.diff();if(!ops.length)return{ok:true};REAL.busy=true;
+  try{const r=await api('sync',{ops});
+    (r.renames||[]).forEach(x=>{const f={emp:'id'}[x.c]||'no';const rec=(S[x.c]||[]).find(y=>RC[x.c](y)===x.old);if(rec)rec[f]=x.nw;
+      if(x.c==='emp'){Object.keys(RC).forEach(c=>(S[c]||[]).forEach(y=>{if(y.emp===x.old)y.emp=x.nw;if(y.who===x.old)y.who=x.nw}));if(S.who===x.old)S.who=x.nw;if(S.oldDone&&S.oldDone.id===x.old)S.oldDone.id=x.nw}});
+    (r.fixes||[]).forEach(x=>{if(x.c.startsWith('map:'))return;const arr=S[x.c];if(!arr)return;const k=RC[x.c](x.v);const i=arr.findIndex(y=>RC[x.c](y)===k);if(i>=0)arr[i]=x.v;else arr.push(x.v)});
+    return{ok:!(r.errors||[]).length,err:((r.errors||[])[0]||{}).m,errs:r.errors||[]}}
+  catch(e){return{ok:false,err:String(e.message||e),net:true}}finally{REAL.busy=false}};
 REAL.status=t=>{const el=document.getElementById('rl-status');if(el)el.textContent=t};
 REAL.reset=function(){Object.keys(RC).forEach(c=>S[c]=[]);ATT.mark={};ATT.rain={};ATT.roster={};S.depDed={};S.stock={};BRANCHES.forEach(b=>S.stock[b]=S.stock[b]||{});S.reveal={};S.sigs={}};
 REAL.load=async function(){const since=iso(addDays(periodOf(addDays(periodOf(TODAY).s,-1)).s,0));const r=await api('load',{since});REAL.stats.full=REAL.stats.load;REAL.me=r.me;if(r.now){const sv=Date.parse(String(r.now).replace(' ','T')+'+07:00');if(!isNaN(sv))CLK_OFF=sv-Date.now()}REAL.reset();
@@ -3850,7 +3868,7 @@ const gpsF=sfx=>S.gps?{['lat'+(sfx||'')]:S.gps.lat,['lng'+(sfx||'')]:S.gps.lng,[
 async function getDL(){if(!S.role||!['admin','hr','gm'].includes(S.role.role)){toast('ดาวน์โหลดได้เฉพาะแอดมินและ HR');return null}
   return{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);api('log',{detail:filename}).catch(()=>{})}}}
 const readImgReal=f=>new Promise(r=>{if(!f)return r('');if(!/^image\//.test(f.type)){const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);return}
-  const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)};im.src=u});
+  const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.78))};im.onerror=()=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)};im.src=u});
 
 REAL.boot();
 </script>
