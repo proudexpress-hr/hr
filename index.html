@@ -1305,7 +1305,7 @@ function clockView(){if(!(S.who&&E(S.who)))return realLoginEmp();
   return `<section class="panel"><h2>ลงเวลาทำงาน</h2>
     <div class="who"><b>${esc(me.name)}</b><span class="muted">${esc(me.pos)} · สาขา ${me.branch}</span><button class="btn ghost sm" id="logout" style="margin-left:auto">ไม่ใช่ฉัน</button></div>
     <div class="row"><div><div class="muted">${th(NOW())} · เวลาจากระบบ</div><div class="clock" id="clk">--:--:--</div></div>
-      <div>กะวันนี้ <b>${shiftOn(me,attToday()).off?'วันหยุด':isFlex(me)?'ระบบจับกะจากเวลาที่ลงเข้า':shiftOn(me,attToday()).sh}</b>${isFlex(me)&&!shiftOn(me,attToday()).off?`<br><small class="muted">กะที่มี: ${ATT.flexShifts.join(', ')}</small>`:''}${(()=>{const r=earlyRule(me,attToday());return r&&!st.rec?`<br><small class="muted">ลงเวลาเข้าได้ตั้งแต่ <b>${r.from} น.</b> (ก่อนกะไม่เกิน ${r.min/60} ชม.)</small>`:''})()}<br>${st.rec?`เข้า <b>${st.rec.in||'ไม่มี'}</b>${st.rec.out?' · ออก <b>'+st.rec.out+'</b>':''}`:'<span class="muted">ยังไม่ได้ลงเวลากะนี้</span>'}</div></div>
+      <div>กะวันนี้ <b>${shiftOn(me,attToday()).off?'วันหยุด':isFlex(me)?'ระบบจับกะจากเวลาที่ลงเข้า':shiftOn(me,attToday()).sh}</b>${isFlex(me)&&!shiftOn(me,attToday()).off?`<br><small class="muted">กะที่มี: ${flexList(me).join(', ')}</small>`:''}${(()=>{const r=earlyRule(me,attToday());return r&&!st.rec?`<br><small class="muted">ลงเวลาเข้าได้ตั้งแต่ <b>${r.from} น.</b> (ก่อนกะไม่เกิน ${r.min/60} ชม.)</small>`:''})()}<br>${st.rec?`เข้า <b>${st.rec.in||'ไม่มี'}</b>${st.rec.out?' · ออก <b>'+st.rec.out+'</b>':''}`:'<span class="muted">ยังไม่ได้ลงเวลากะนี้</span>'}</div></div>
     ${myWeek(me)}
     ${st.done?'<div class="note ok">ลงเวลาเข้า-ออกกะนี้ครบแล้ว</div>':`
     <div class="kind" role="radiogroup" aria-label="ลงเวลา">
@@ -2909,7 +2909,8 @@ const freeGeo=e=>!!e&&(ATT.freeGeo||[]).includes(e.id);   // รายบุค�
 const anyGeo=e=>!!e&&(e.pos==='GM'||e.branch==='ออฟฟิศ'||(ATT.anyGeoPos||['RM']).includes(e.pos));   // GM / RM / ฝ่ายออฟฟิศ ลงเวลาได้ที่คลังไหนก็ได้   // RM ลงเวลาได้ทุกคลัง (เฉพาะคลังที่มีรหัสตัวเลข)
 const hm=s=>{if(!s)return null;const[a,b]=s.split(':').map(Number);return a*60+b};
 const fmtM=m=>String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,'0')+':'+String(((m%60)+60)%60).padStart(2,'0');
-const shiftOf=e=>fixedOf(e)||e.shift||SHIFT_DEF[e.pos]||'08:00-17:00';
+const posBrOf=e=>e?((ATT.posBr||{})[e.pos+'@'+e.branch]||''):'';   // เวลาเข้างานปกติ แยกตามตำแหน่ง+สาขา (แอดมินตั้ง)
+const shiftOf=e=>fixedOf(e)||e.shift||posBrOf(e)||SHIFT_DEF[e.pos]||'08:00-17:00';
 const offOf=e=>e.offDay||WD[(parseInt(e.id.slice(3))*3)%7];
 const attPer=()=>S.attPrev?periodOf(addDays(periodOf(NOW()).s,-1)):(S.attNext&&S.attView==='roster')?periodOf(addDays(periodOf(NOW()).e,1)):periodOf(NOW());
 function periodOf(d){const x=typeof d==='string'?D(d):d;let y=x.getFullYear(),m=x.getMonth();if(x.getDate()<ATT.startDay){m--;if(m<0){m=11;y--}}const s=new Date(y,m,ATT.startDay),e=new Date(y,m+1,ATT.startDay-1);return{s,e,name:th(s)+' – '+th(e)}}
@@ -2958,7 +2959,7 @@ function dayInfo(e,d){
   if(st==='มาทำงานไม่ลงเวลา'){r.work=1;r.ns=1;return r}
   if(p&&(p.in||p.out)){r.work=1;if(off)r.hol=1;
     if(!p.in)r.ns=1;
-    if(p.in&&isFlex(e)){const b=detectShift(hm(p.in));r.sh=b.sh;r.auto=true}
+    if(p.in&&isFlex(e)){const b=detectShift(hm(p.in),e);r.sh=b.sh;r.auto=true}
     if(!p.in);else if(!off&&st!=='ยกเว้นค่าปรับสาย'){const s=isFlex(e)?hm(r.sh.split('-')[0]):shStart(e,d);let m=hm(p.in);if(m-s>720)m-=1440;if(s-m>720)m+=1440;const lt=Math.max(0,m-s-ATT.grace);if(lt&&rain&&rainEx(e.branch,d,s)){r.rainEx=lt;r.note=(r.note?r.note+' · ':'')+'☔ ยกเว้นสาย '+lt+' นาที (ฝนตก)'}else r.late=lt}
     return r}
   r.absent=r.should>0;return r}
@@ -3073,7 +3074,7 @@ function attToday_(){
   const cnt=a=>all.filter(r=>r.c.has(a)).length;
   const card=(a,lab,n,alert)=>`<button type="button" class="stat atk${alert?' alert':''}${k===a?' on':''}" data-atk="${a}" aria-pressed="${k===a}"><b>${n}</b><span>${lab}</span></button>`;
   const order={absent:0,late:1,work:2,leave:3,off:4};const rk=r=>Math.min(...[...r.c].map(c=>order[c]??5),9);
-  const rows=rowsD.sort((a,b)=>rk(a)-rk(b)||a.e.branch.localeCompare(b.e.branch)||a.e.name.localeCompare(b.e.name)).map(({e,x})=>{const p=x.p;const so=shiftOn(e,d);const sh=(x.auto?x.sh:isFlex(e)?ATT.flexShifts[0]:(so.sh||shiftOf(e))).split('-');
+  const rows=rowsD.sort((a,b)=>rk(a)-rk(b)||a.e.branch.localeCompare(b.e.branch)||a.e.name.localeCompare(b.e.name)).map(({e,x})=>{const p=x.p;const so=shiftOn(e,d);const sh=(x.auto?x.sh:isFlex(e)?flexList(e)[0]:(so.sh||shiftOf(e))).split('-');
     const stt=fut?(x.st?`<span class="pill p-n">${x.st}</span>`:so.off?'<span class="pill p-n">วันหยุด</span>':'<span class="pill p-ok">ทำงานตามตาราง</span>')
       :x.st?`<span class="pill p-n">${x.st}</span>`:x.off&&!p?'<span class="pill p-n">วันหยุด</span>':p&&p.in?(x.late?`<span class="pill p-warn">สาย ${x.late} นาที</span>`:x.rainEx?`<span class="pill p-n" style="background:#dbeafe;color:#1e40af">☔ สาย ${x.rainEx} นาที · ยกเว้น</span>`:'<span class="pill p-ok">มาแล้ว</span>'):p&&p.out?'<span class="pill p-warn">ไม่ลงเวลาเข้า</span>':!isT?'<span class="pill p-bad">ไม่ลงเวลา (ขาด)</span>':nowM>hm(sh[0])+ATT.grace?'<span class="pill p-bad">ยังไม่ลงเวลา</span>':'<span class="pill p-n">ยังไม่ถึงกะ</span>';
     return `<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${esc(posLabel(e.pos,e.type))}${isPT(e)?' <span class="pill p-n">พาร์ทไทม์</span>':''}</td><td>${so.off?'วันหยุด':isFlex(e)?(x.auto?x.sh+' <small class="muted">อัตโนมัติ</small>':'<small class="muted">อัตโนมัติ</small>'):so.sh+(so.custom?' *':'')}</td><td>${p&&p.in||'-'}</td><td>${p&&p.out||'-'}</td><td class="num">${p&&p.dist!=null?p.dist+' ม.':'-'}</td><td>${p&&(p.photo||p.photoOut)?`<button class="btn ghost sm" data-attph="${e.id}|${d}">ดูรูป</button>`:p?'<small class="muted">รูปตัวอย่าง</small>':'-'}</td><td><button class="btn ghost sm" data-attcell="${e.id}|${d}">ระบุสถานะ</button></td><td>${stt}</td></tr>`}).join('');
@@ -3129,6 +3130,10 @@ function attCfg(){const ad=can('users');const dis=ad?'':'disabled';
   <h3>ตำแหน่งที่จับกะอัตโนมัติจากเวลาลงเข้า</h3><p class="muted">สำหรับตำแหน่งที่สลับกะกันบ่อย ไม่ต้องจัดกะล่วงหน้า (ตารางเข้างานกำหนดแค่ ทำงาน/หยุด) · ระบบเลือกกะที่เวลาเริ่มใกล้เวลาลงเข้าที่สุด แล้วคิดสายจากกะนั้น · ตำแหน่งที่ไม่ติ๊กใช้กะตามตารางเข้างาน</p>
   <div class="checks" style="flex-direction:row;flex-wrap:wrap;gap:14px">${POSITIONS.map(p=>`<label><input type="checkbox" class="cf-flex" value="${p}" ${ATT.flexPos.includes(p)?'checked':''} ${dis}> ${p}</label>`).join('')}</div>
   <div class="fields"><label class="f full">กะที่ใช้จับอัตโนมัติ (คั่นด้วย ,)<input id="cf-fs" value="${ATT.flexShifts.join(', ')}" ${dis}><small class="muted">ควรห่างกันอย่างน้อย 4 ชม. ถ้ากะเริ่มใกล้กันมาก คนที่มาสายเยอะจะถูกนับเป็นกะถัดไปแทน</small></label></div>
+  <p class="muted" style="margin:6px 0 2px"><b>กะอัตโนมัติแยกตามสาขา</b> · เว้นว่าง = ใช้กะกลางด้านบน · ใส่เฉพาะกะที่สาขานั้นมีจริง ระบบจะจับกะแม่นขึ้น</p>
+  <div class="fields">${BRANCHES.map(b=>`<label class="f">สาขา ${b}<input class="cf-fsb" data-b="${b}" value="${esc(((ATT.flexBr||{})[b]||[]).join(', '))}" placeholder="เช่น 22:00-07:00, 00:00-09:00" ${dis}></label>`).join('')}</div>
+  <h3>เวลาเข้างานปกติ แยกตามสาขา</h3><p class="muted">ใช้เป็นกะเริ่มต้นของตำแหน่งนั้นในสาขานั้น · เว้นว่าง = ใช้ค่ากลางของตำแหน่ง · ถ้าตั้งกะรายคน / จัดตารางรายวัน / เวลาตายตัวไว้ ระบบใช้อันนั้นก่อน · ตำแหน่งที่จับกะอัตโนมัติไม่ใช้ตารางนี้</p>
+  <div class="tablewrap"><table><thead><tr><th>ตำแหน่ง</th>${BRANCHES.map(b=>`<th>${b}</th>`).join('')}</tr></thead><tbody>${POSITIONS.filter(p=>!['GM','RM'].includes(p)&&!ATT.flexPos.includes(p)).map(p=>`<tr><td>${esc(p)}<br><small class="muted">กลาง ${shShort(SHIFT_DEF[p]||'08:00-17:00')}</small></td>${BRANCHES.map(b=>{const k=p+'@'+b,v=(ATT.posBr||{})[k]||'',L=[...new Set([...ATT.shifts,...(v?[v]:[])])];return `<td><select class="cf-pb" data-k="${esc(k)}" ${dis}><option value="">ค่ากลาง</option>${L.map(x=>`<option value="${x}" ${x===v?'selected':''}>${shShort(x)}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
   <h3>เวลาเข้างานตายตัว (SPV จัดกะเปลี่ยนไม่ได้ · เลือกได้แค่ ทำงาน/หยุด)</h3><p class="muted">มาสายและไม่ลงเวลาในวันทำงานที่ไม่ใช่วันหยุดหรือวันลา คิดค่าปรับตามระเบียบเดียวกับพนักงานทุกคน · RM ลงเวลาได้ในรัศมีของคลังใดก็ได้ ส่วน SPV / ADMIN ต้องอยู่ในรัศมีคลังของตัวเอง</p>
   <div class="fields">${['RM','SPV',...BRANCHES.map(b=>'SPV@'+b),...Object.keys(ATT.fixed||{}).filter(k=>k.startsWith('EMP:'))].map(k=>k.startsWith('EMP:')?`<label class="f">รายบุคคล: ${esc((E(k.slice(4))||{}).name||k.slice(4))} <small class="muted">(ลบเวลาเพื่อยกเลิก)</small><input class="cf-fix" data-k="${k}" value="${esc(ATT.fixed[k])}" ${dis}><span style="display:flex;gap:6px;align-items:center;font-size:.88rem"><input type="checkbox" class="cf-free" data-id="${k.slice(4)}" style="width:auto" ${(ATT.freeGeo||[]).includes(k.slice(4))?'checked':''} ${dis}> ลงเวลาได้ทุกที่ (นอกสถานที่ได้)</span></label>`:`<label class="f">${k.includes('@')?'SPV คลัง '+k.split('@')[1]+' <small class="muted">(เว้นว่าง = ใช้เวลา SPV ปกติ)</small>':k}<input class="cf-fix" data-k="${k}" value="${esc((ATT.fixed||FIXED_DEF)[k]||'')}" placeholder="${k.includes('@')?'':'07:00-16:00'}" ${dis}></label>`).join('')}</div>
   ${dis?'':`<div class="row"><label class="f">เพิ่มเวลาเข้างานรายบุคคล (เช่น ทดลองใช้)<select id="cf-fe"><option value="">— เลือกพนักงาน —</option>${S.emp.filter(e=>e.status==='ทำงาน').map(e=>`<option value="${e.id}">${esc(e.name)} · ${esc(e.branch)} · ${esc(e.pos)}</option>`).join('')}</select></label><label class="f">เวลา<input id="cf-ft" value="10:00-19:00" style="width:130px"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cf-ffree" style="width:auto"> ลงเวลาได้ทุกที่</label><button class="btn ghost" id="cf-fadd">+ เพิ่ม</button></div>`}
@@ -3206,7 +3211,9 @@ function bindAtt(){
     const sh=$('#cf-sh').value.split(',').map(x=>x.trim()).filter(x=>/^\d\d:\d\d-\d\d:\d\d$/.test(x));if(sh.length)ATT.shifts=sh;
     {const F={};let bad='';document.querySelectorAll('.cf-fix').forEach(i=>{const v=i.value.trim();if(!v)return;const n=normShift(v);if(!n||n==='หยุด'||n==='AUTO'){bad=i.dataset.k;return}F[i.dataset.k]=n});if(bad){toast('เวลา '+bad+' ไม่ถูกต้อง ใส่แบบ 07:00-16:00');return}ATT.fixed=F;ATT.freeGeo=[...document.querySelectorAll('.cf-free:checked')].map(x=>x.dataset.id).filter(id=>F['EMP:'+id])}
     ATT.pos=[...document.querySelectorAll('.cf-pos:checked')].map(x=>x.value);ATT.flexPos=[...document.querySelectorAll('.cf-flex:checked')].map(x=>x.value);{const h=parseFloat(($('#cf-early')||{}).value);ATT.earlyIn={min:Math.round((isNaN(h)?2:Math.max(0,Math.min(12,h)))*60),pos:[...document.querySelectorAll('.cf-early:checked')].map(x=>x.value)}}
-    const fs=$('#cf-fs').value.split(',').map(x=>normShift(x)).filter(x=>x&&x!=='หยุด'&&x!=='AUTO');if(fs.length)ATT.flexShifts=fs;toast('บันทึกตั้งค่าแล้ว');render()});
+    const fs=$('#cf-fs').value.split(',').map(x=>normShift(x)).filter(x=>x&&x!=='หยุด'&&x!=='AUTO');if(fs.length)ATT.flexShifts=fs;{const FB={};let bad='';document.querySelectorAll('.cf-fsb').forEach(i=>{const raw=i.value.split(',').map(x=>x.trim()).filter(Boolean),L=raw.map(x=>normShift(x)).filter(x=>x&&x!=='หยุด'&&x!=='AUTO');if(raw.length&&L.length!==raw.length)bad=i.dataset.b;if(L.length)FB[i.dataset.b]=L});if(bad){toast('กะอัตโนมัติ สาขา '+bad+' ใส่ไม่ถูกต้อง ใช้แบบ 22:00-07:00');return}ATT.flexBr=FB}
+    {const PB={};document.querySelectorAll('.cf-pb').forEach(i=>{if(i.value)PB[i.dataset.k]=i.value});ATT.posBr=PB}
+    toast('บันทึกตั้งค่าแล้ว');render()});
 }
 // ===== ตารางเข้างาน (กะ/วันหยุดรายวัน) =====
 ATT.roster={};S.rosterLog=[];ATT.flexPos=['คัดแยก'];ATT.flexShifts=['00:00-09:00','08:00-17:00','12:00-21:00'];
@@ -3216,7 +3223,8 @@ const earlyCfg=()=>ATT.earlyIn||{min:120,pos:['พนักงานนำจ่
 function earlyRule(e,d){const C=earlyCfg();if(!e||!C.min||!(C.pos||[]).includes(e.pos)||isFlex(e))return null;const so=shiftOn(e,d);if(so.off)return null;const s=shStart(e,d);if(isNaN(s))return null;const f=((s-C.min)%1440+1440)%1440;return{s,min:C.min,from:String(Math.floor(f/60)).padStart(2,'0')+':'+String(f%60).padStart(2,'0')}}
 function tooEarly(e,d,t){const r=earlyRule(e,d);if(!r)return null;const m=hm(t);let diff=r.s-m;if(diff<-720)diff+=1440;if(diff>720)diff-=1440;return diff>r.min?r:null}
 // ตำแหน่งกะยืดหยุ่น: เลือกกะที่เวลาเริ่มใกล้เวลาลงเข้ามากที่สุด
-function detectShift(m){let best=null;ATT.flexShifts.forEach(sh=>{const s0=hm(sh.split('-')[0]);[-1,0,1].forEach(o=>{const c=s0+o*1440,dd=Math.abs(m-c);if(!best||dd<best.dd||(dd===best.dd&&c<best.c))best={sh,c,o,dd}})});return best}
+const flexList=e=>{const L=e&&(ATT.flexBr||{})[e.branch];return L&&L.length?L:ATT.flexShifts};   // กะอัตโนมัติ แยกสาขา (ว่าง = ใช้กะกลาง)
+function detectShift(m,e){let best=null;flexList(e).forEach(sh=>{const s0=hm(sh.split('-')[0]);[-1,0,1].forEach(o=>{const c=s0+o*1440,dd=Math.abs(m-c);if(!best||dd<best.dd||(dd===best.dd&&c<best.c))best={sh,c,o,dd}})});return best}
 const OFF_WORDS=['หยุด','off','OFF','Off','วันหยุด','x','X'];
 function shiftOn(e,d){const v=ATT.roster[e.id+'|'+d];
   if(v==='หยุด')return{sh:'',off:true,custom:true};
@@ -3388,7 +3396,7 @@ function bindRoster(){
   {const b=$('#rs-cancel');if(b)b.onclick=()=>{S.rsImport=null;render()}}
 }
 function myWeek(e){const d0=NOW();return `<div class="wk">${[0,1,2,3,4,5,6].map(i=>{const d=iso(addDays(d0,i)),s=shiftOn(e,d);return `<div class="${s.off?'off':''}${i===0?' now':''}"><small>${i===0?'วันนี้':WDS[D(d).getDay()]+' '+D(d).getDate()}</small><b>${s.off?'หยุด':isFlex(e)?'ทำงาน':shShort(s.sh)}</b></div>`}).join('')}</div>`}
-function attState(e){const now=NOW();const s0=shStart(e,attToday());let wd=attToday();const nm=now.getHours()*60+now.getMinutes();if(isFlex(e)){const b=detectShift(nm);if(b.o>0)wd=iso(addDays(now,1))}else if(s0<360&&nm>=1080)wd=iso(addDays(now,1));
+function attState(e){const now=NOW();const s0=shStart(e,attToday());let wd=attToday();const nm=now.getHours()*60+now.getMinutes();if(isFlex(e)){const b=detectShift(nm,e);if(b.o>0)wd=iso(addDays(now,1))}else if(s0<360&&nm>=1080)wd=iso(addDays(now,1));
   const open=S.punch.filter(p=>p.emp===e.id&&p.in&&!p.out&&p.date>=iso(addDays(now,-1))&&p.date<=wd).pop();const rec=punchOn(e.id,wd);
   return{wd,open,rec:open||rec,done:!open&&!!(rec&&rec.out),kind:open?'out':'in'}}
 // ===== PDPA: พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 =====
@@ -3777,7 +3785,7 @@ function bind(){
     const st=attState(e),kind=S.kind||st.kind,t=S.shot.t.slice(0,5),at=new Date().toISOString();
     if(kind==='in'){const te=tooEarly(e,st.wd,t);if(te){toast('ยังลงเวลาเข้างานไม่ได้ · กะเริ่ม '+String(Math.floor(te.s/60)).padStart(2,'0')+':'+String(te.s%60).padStart(2,'0')+' ลงได้ตั้งแต่ '+te.from+' น.');return}}
     if(kind==='in'){if(st.rec){toast('ลงเวลาเข้ากะนี้แล้ว');return}S.punch.push({emp:e.id,date:st.wd,in:t,out:'',inOk:true,outOk:false,dist:g.dist,...gpsF(),photo:S.shot.img,sigIn:sg,at});
-      const s0=isFlex(e)?detectShift(hm(t)).c:shStart(e,st.wd);let m=hm(t);if(m-s0>720)m-=1440;const late=Math.max(0,m-s0-ATT.grace);toast('บันทึกเข้างาน '+t+(late?' · สายเกิน '+late+' นาที':''))}
+      const s0=isFlex(e)?detectShift(hm(t),e).c:shStart(e,st.wd);let m=hm(t);if(m-s0>720)m-=1440;const late=Math.max(0,m-s0-ATT.grace);toast('บันทึกเข้างาน '+t+(late?' · สายเกิน '+late+' นาที':''))}
     else if(st.open){Object.assign(st.open,{...gpsF('Out'),out:t,outOk:true,photoOut:S.shot.img,sigOut:sg,distOut:g.dist,atOut:at});toast('บันทึกออกงาน '+t)}
     else{S.punch.push({emp:e.id,date:attToday(),in:'',out:t,inOk:false,outOk:true,dist:g.dist,...gpsF('Out'),photoOut:S.shot.img,sigOut:sg,atOut:at});toast('บันทึกออกงาน '+t+' · ไม่มีเวลาเข้า นับไม่ลงเวลาเข้า 1 ครั้ง')}
     S.shot=null;S.kind=null;render()});
