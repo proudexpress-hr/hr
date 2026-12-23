@@ -737,7 +737,7 @@ function meView(e,who){const p=payOf(e);const h=held(e.id);const y=TODAY.getFull
   return `<section class="panel"><h2>ข้อมูลของฉัน</h2>${who}
   <h3>ข้อมูลการทำงาน</h3>${kv([['รหัสพนักงาน',e.id],['รหัส J&T (JMS)',esc((e.jms||'-')+(e.jmsName?' · '+e.jmsName:''))],['ตำแหน่ง / สาขา',esc(e.pos)+(e.type?' '+e.type:'')+' · '+e.branch],['เริ่มสัญญาปัจจุบัน',th(ctrSpan(e).from)],['อายุงานตามสัญญา',ctrTenure(e)],['สถานะทดลองงาน',isPT(e)?'-':probation(e)],['สัญญาปัจจุบัน',contractNo(e)+' · '+th(ctrSpan(e).from)+' – '+th(ctrSpan(e).to)],['ประเภทค่าตอบแทน',p.t]])}
   <h3>ข้อมูลส่วนตัว</h3>${kv([['ชื่อ-นามสกุล',esc(e.name)],['เลขบัตรประชาชน',e.idCard.slice(0,1)+'-xxxx-xxxxx-'+e.idCard.slice(10,12)+'-'+e.idCard.slice(12)],['วันเกิด',th(e.dob)],['เบอร์โทร',e.phone],['ที่อยู่',esc(e.address||'-')],['ผู้ติดต่อฉุกเฉิน',esc(e.emerg||'-')],['ใบขับขี่',e.licNo?esc(e.licNo)+' หมดอายุ '+th(e.licExp):'-'],['ทะเบียนรถ',esc(e.plate||'-')]])}
-  <h3>การเงิน</h3>${kv([['บัญชีรับเงิน (กสิกร)',maskAcct(e.acct)],['บัญชีสำรอง',e.bk2?esc(e.bk2.bank)+' '+maskAcct(e.bk2.no):'-'],['เงินประกันสะสม',money(depSum(e.id))+' / '+money(DEP_CAP)+' บาท'+(depSum(e.id)>=DEP_CAP?' (ครบแล้ว)':'')]])}
+  <h3>การเงิน</h3>${kv([['บัญชีรับเงิน (กสิกร)',maskAcct(e.acct)],['บัญชีสำรอง',e.bk2?esc(e.bk2.bank)+' '+maskAcct(e.bk2.no):'-'],...(S.depShow?[['เงินประกันสะสม',money(depSum(e.id))+' / '+money(DEP_CAP)+' บาท'+(depSum(e.id)>=DEP_CAP?' (ครบแล้ว)':'')]]:[])])}
   ${q?`<h3>สิทธิ์ลาคงเหลือ ปี ${y+543}</h3><div class="quota">${q}</div>`:''}
   <h3>ของบริษัทที่ถืออยู่</h3>${h.length||(e.ins&&e.ins.got&&!e.ins.returned)?`<ul class="doc-ol">${h.map(a=>`<li>${a.type} ${esc(a.detail)} × ${a.qty} (รับ ${th(a.issued)})</li>`).join('')}${e.ins&&e.ins.got&&!e.ins.returned?`<li>บัตรประกันอุบัติเหตุ (รับ ${th(e.ins.got)})</li>`:''}</ul>`:'<p class="muted">ไม่มี</p>'}
   ${insNeed(e)?`<p class="muted">บัตรประกันอุบัติเหตุ: ${st==='ยังไม่ครบ 119 วัน'?'จะได้รับเมื่อทำงานครบ '+INS_WAIT+' วัน ('+th(eligDate(e))+')':st}</p>`:''}
@@ -785,7 +785,7 @@ function empView(){
      <div><b style="font-size:1.1rem">⏱ ลงเวลาวันนี้ · ${th(d)}</b><div class="muted">${so.off?'วันนี้เป็นวันหยุดของคุณ':'กะ '+esc(so.sh||shiftOf(e))} · เข้า <b>${esc(p.in||'–')}</b> · ออก <b>${esc(p.out||'–')}</b></div></div>
      <button class="btn" data-go="pclock" style="font-size:1.15rem;padding:14px 22px;min-width:220px">${nx==='in'?'ลงเวลาเข้างาน':nx==='out'?'ลงเวลาออกงาน':'ดูการลงเวลา / สรุปงวด'}</button></div>`})():'';
   return `${noticeModal(e)}${who}${wPend.length?`<div class="panel" style="border:2px solid var(--brand,#b3141f);background:#fff4f4"><b>📩 มีหนังสือตักเตือนรอคุณเซ็นรับทราบ ${wPend.length} ฉบับ</b><p class="muted sm" style="margin:4px 0 8px">กรุณาอ่านและเซ็นรับทราบภายในวันนี้</p><button class="btn" data-go="wsign">อ่านและเซ็นรับทราบ</button></div>`:''}${clk}${e.status==='รอตรวจสอบ'?'<div class="note warn">ข้อมูลของคุณรอหัวหน้างานตรวจสอบ ใช้เมนูได้ตามปกติ</div>':''}
-    <div class="mecard"><div><span class="muted">รหัส</span><b>${e.id}</b></div><div><span class="muted">JMS</span><b>${esc(e.jms||'-')}</b></div><div><span class="muted">อายุงานตามสัญญา</span><b>${ctrTenure(e)}</b></div><div><span class="muted">สถานะ</span><b>${isPT(e)?'พาร์ทไทม์':probation(e)}</b></div><div><span class="muted">เงินประกันสะสม</span><b>${money(depSum(e.id))}</b></div>${hasLeave(e)?`<div><span class="muted">ลากิจคงเหลือ</span><b>${Math.max(0,quota(e,'personal')-leaveUsed(e.id,'personal',TODAY.getFullYear()))} วัน</b></div>`:''}</div>
+    <div class="mecard"><div><span class="muted">รหัส</span><b>${e.id}</b></div><div><span class="muted">JMS</span><b>${esc(e.jms||'-')}</b></div><div><span class="muted">อายุงานตามสัญญา</span><b>${ctrTenure(e)}</b></div><div><span class="muted">สถานะ</span><b>${isPT(e)?'พาร์ทไทม์':probation(e)}</b></div>${S.depShow?`<div><span class="muted">เงินประกันสะสม</span><b>${money(depSum(e.id))}</b></div>`:''}${hasLeave(e)?`<div><span class="muted">ลากิจคงเหลือ</span><b>${Math.max(0,quota(e,'personal')-leaveUsed(e.id,'personal',TODAY.getFullYear()))} วัน</b></div>`:''}</div>
     <div><h1>เมนูพนักงาน</h1></div>${fixOpen(e.id).length?`<div class="note warn" style="border-width:2px"><b>📌 บริษัทแจ้งให้แก้ไข/ส่งเอกสารเพิ่ม ${fixOpen(e.id).length} เรื่อง</b> <button class="btn sm" data-go="fix">ดูและแก้ไข</button></div>`:''}${noticeOk(e.id)?'':'<div class="note warn">บริษัทมีประกาศความเป็นส่วนตัว (PDPA) ฉบับใหม่ กรุณาอ่านและกดรับทราบ <button class="back" data-go="pdpa">อ่านเลย</button></div>'}
     ${S.assets.filter(a=>a.emp===e.id&&asReq(a)).length?`<div class="note warn" style="border-width:2px"><b>📦 หัวหน้าขอข้อมูลทรัพย์สินที่คุณถือ ${S.assets.filter(a=>a.emp===e.id&&asReq(a)).length} รายการ</b> (รูป / ยี่ห้อ / รุ่น / SN) <button class="btn sm" data-go="myasset">ส่งข้อมูล</button></div>`:''}
     
@@ -2209,21 +2209,61 @@ async function payDownload(){
   wb.SheetNames.unshift(wb.SheetNames.pop());
   const dl=await getDL();if(!dl)return;
   try{await dl.save({filename:`PAYROLL_PE_${m.slice(5)}.${m.slice(0,4)}_ตั้งต้น.xlsx`,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('บันทึก Excel แล้ว')}catch(er){toast(er&&er.code==='declined'?'ยกเลิกการบันทึก':'บันทึกไม่สำเร็จ')}}
+const depSt=e=>{const sum=depSum(e.id);if(e.depRefunded)return'คืนแล้ว';if(e.status==='พ้นสภาพ')return sum?(e.depDecision&&!e.depDecision.refund?'ไม่คืน':'รอคืน'):'ออก (ไม่มียอด)';if(!sum)return'ยังไม่มียอด';return sum>=DEP_CAP?'ครบแล้ว':'กำลังเก็บ'};
+const DEP_ST=['ทั้งหมด','กำลังเก็บ','ครบแล้ว','ยังไม่มียอด','รอคืน','คืนแล้ว','ไม่คืน'];
+const depPill={'คืนแล้ว':'p-n','รอคืน':'p-warn','ไม่คืน':'p-bad','ครบแล้ว':'p-ok','กำลังเก็บ':'p-n','ยังไม่มียอด':'p-warn','ออก (ไม่มียอด)':'p-n'};
+function depFiltered(){const F=S.depF||(S.depF={q:'',br:'',st:'ทั้งหมด'}),q=F.q.trim().toLowerCase();
+  return S.emp.filter(e=>inScope(e.branch)&&e.status!=='รอตรวจสอบ'&&(!F.br||e.branch===F.br)&&(F.st==='ทั้งหมด'||depSt(e)===F.st)&&(!q||[e.id,e.name,e.nick,e.jms,e.jmsName].join(' ').toLowerCase().includes(q)))}
+function depRfBox(){const e=S.depRf&&E(S.depRf);if(!e)return'';const sum=depSum(e.id);
+  return `<div class="panel" id="dep-rfbox" style="border:2px solid var(--brand)"><h3 style="margin-top:0">💸 บันทึกคืนเงินประกัน (แมนนวล) — ${esc(e.name)} (${e.id} · ${e.branch})</h3>
+   <p class="muted">ใช้กับคนที่คืนเงินไปแล้วนอกระบบ / ไม่มีใบลาออกในระบบ · ยอดสะสมในระบบ <b>${money(sum)}</b> บาท</p>
+   <div class="fields"><label class="f">ยอดที่คืน (บาท)<input id="rf-amt" inputmode="decimal" value="${sum}"></label><label class="f">วันที่คืน<input type="date" id="rf-date" value="${iso(TODAY)}"></label>
+    <label class="f" style="flex:2">หมายเหตุ<input id="rf-note" placeholder="เช่น ลาออกก่อนมีระบบ · โอนคืน KBANK"></label></div>
+   ${e.status==='ทำงาน'?`<label style="display:block;margin:6px 0"><input type="checkbox" id="rf-left" checked> พนักงานคนนี้ออกแล้ว → เปลี่ยนสถานะเป็นพ้นสภาพ วันสุดท้าย <input type="date" id="rf-last" value="${iso(TODAY)}"></label>`:''}
+   <div class="row"><button class="btn" id="rf-save">บันทึกคืนแล้ว</button><button class="btn ghost" id="rf-cancel">ยกเลิก</button></div></div>`}
+// ช่วยจับคู่ชื่อ: เทียบความเหมือน (ตัดคำนำหน้า/ช่องว่าง/วงเล็บ) กับชื่อ ชื่อ JMS ชื่อเล่น
+const nmKey=s=>payNoTitle(String(s||'').replace(/\(.*?\)/g,'')).replace(/[\s.\-]/g,'').toLowerCase();
+function nmSim(a,b){a=nmKey(a);b=nmKey(b);if(!a||!b)return 0;if(a===b)return 1;const m=a.length,n=b.length;let pr=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cu=[i];for(let j=1;j<=n;j++)cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=cu}return 1-pr[n]/Math.max(m,n)}
+function nmSuggest(key,n=3){const L=S.emp.filter(e=>inScope(e.branch)&&e.status!=='รอตรวจสอบ').map(e=>({e,sc:Math.max(nmSim(key,e.name),nmSim(key,e.jmsName),e.jms&&String(key).trim()===e.jms?1:0)}));
+  return L.filter(x=>x.sc>=0.6).sort((a,b)=>b.sc-a.sc).slice(0,n)}
+const nmOpt=e=>`${e.id} · ${e.name} · ${e.branch}`;
+function depMissBox(){const R=S.depResult;if(!R||!R.miss.length)return'';
+  R.miss.forEach(m=>{if(!m.sug){m.sug=nmSuggest(m.key).map(x=>({id:x.e.id,sc:x.sc}));if(m.pick===undefined)m.pick=m.sug[0]&&m.sug[0].sc>=0.75?nmOpt(E(m.sug[0].id)):'';if(m.ok===undefined)m.ok=!!m.pick}});
+  const nSug=R.miss.filter(m=>m.ok&&m.pick).length;
+  const opts=S.emp.filter(e=>inScope(e.branch)&&e.status!=='รอตรวจสอบ').map(e=>`<option value="${e.id} · ${esc(e.name)} · ${e.branch}">`).join('');
+  return `<div class="panel" style="border:1px solid var(--warn,#d97706)"><div class="row"><b>หาไม่เจอในทะเบียน ${R.miss.length} รายการ (งวด ${periodName(R.p)}) — ยอดยังไม่เข้า</b><button class="btn ghost sm" id="dep-missx" style="margin-left:auto">📥 Excel รายชื่อที่ไม่เข้า</button></div>
+   <p class="muted">ระบบช่วยจับคู่ชื่อที่ใกล้เคียงที่สุดให้แล้ว (% = ความเหมือนของชื่อ) · ตรวจทีละแถว ถ้าไม่ใช่ให้กดชื่ออื่นที่แนะนำ หรือพิมพ์ชื่อ/รหัส PE เอง · ติ๊กแถวที่ถูกต้อง แล้วกด "ใส่ยอดทุกแถวที่ติ๊ก" ทีเดียว</p>
+   <div class="row" style="margin:6px 0"><button class="btn" id="dep-mall" ${nSug?'':'disabled'}>✓ ใส่ยอดทุกแถวที่ติ๊ก (${nSug})</button><button class="btn ghost sm" id="dep-mnone">เอาติ๊กออกทั้งหมด</button></div>
+   <datalist id="dep-emps">${opts}</datalist>
+   <div class="tablewrap"><table><tr><th>ใช้</th><th>ชื่อ/ตัวระบุในไฟล์</th><th class="num">ยอด</th><th>จับคู่กับพนักงาน</th><th>ชื่อที่ใกล้เคียง</th><th></th></tr>
+   ${R.miss.map((m,i)=>`<tr><td><input type="checkbox" data-mok="${i}" ${m.ok&&m.pick?'checked':''}></td><td><b>${esc(m.key)}</b></td><td class="num">${money(m.amt)}</td>
+     <td><input list="dep-emps" data-mpick="${i}" value="${esc(m.pick||'')}" placeholder="พิมพ์ชื่อ / รหัส PE" style="min-width:260px"></td>
+     <td style="white-space:normal">${m.sug.length?m.sug.map(x=>{const e=E(x.id);return `<button class="btn ghost sm" data-msug="${i}|${e.id}" title="${esc(e.pos)}">${esc(e.name)} · ${e.branch} <small>${Math.round(x.sc*100)}%</small></button>`}).join(' '):'<span class="muted">ไม่มีชื่อใกล้เคียง — อาจยังไม่ลงทะเบียน</span>'}</td>
+     <td><button class="btn sm" data-mput="${i}">ใส่ยอด</button> <button class="btn ghost sm" data-mskip="${i}">ข้าม</button></td></tr>`).join('')}</table></div></div>`}
 function depAdm(){
-  const list=S.emp.filter(e=>inScope(e.branch)&&e.status!=='รอตรวจสอบ');
+  const list=depFiltered();
   const periods=[...new Set(S.dep.map(d=>d.period))].sort();const last=periods[periods.length-1];
   const rows=list.map(e=>{const sum=depSum(e.id),n=S.dep.filter(d=>d.emp===e.id).length,lastAmt=S.dep.filter(d=>d.emp===e.id&&d.period===last).reduce((a,d)=>a+d.amt,0);
-    let st;if(e.status==='พ้นสภาพ')st=e.depRefunded?'<span class="pill p-n">คืนแล้ว</span>':'<span class="pill p-warn">รอคืน</span>';else st=sum>=DEP_CAP?'<span class="pill p-ok">ครบแล้ว</span>':'<span class="pill p-n">กำลังเก็บ</span>';
+    const sx=depSt(e);let st=`<span class="pill ${depPill[sx]||'p-n'}">${sx}</span>`+(e.depRefund?`<br><small class="muted">คืน ${money(e.depRefund.amt)} · ${th(e.depRefund.date)}${e.depRefund.note?' · '+esc(e.depRefund.note):''}</small>`:'');
     const r=e.endDate?{lastDay:e.endDate}:null;
-    return `<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${statusPill(e.status)}</td><td class="num">${n}</td><td class="num">${lastAmt?money(lastAmt):'-'}</td><td class="num"><b>${money(sum)}</b></td><td class="num">${e.status==='ทำงาน'?money(Math.max(0,DEP_CAP-sum)):'-'}</td><td>${st}${can('dep')&&e.status==='พ้นสภาพ'&&!e.depRefunded&&sum?` <span class="muted">${r?'กำหนด '+th(refundDate(r.lastDay)):''}</span> <button class="btn ghost sm" data-refund="${e.id}">บันทึกคืนเงินแล้ว</button>`:''}</td></tr>`}).join('');
+    return `<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${statusPill(e.status)}</td><td class="num">${n}</td><td class="num">${lastAmt?money(lastAmt):'-'}</td><td class="num"><b>${money(sum)}</b></td><td class="num">${e.status==='ทำงาน'?money(Math.max(0,DEP_CAP-sum)):'-'}</td><td>${st}${can('dep')&&e.status==='พ้นสภาพ'&&!e.depRefunded&&sum?` <span class="muted">${r?'กำหนด '+th(refundDate(r.lastDay)):''}</span> <button class="btn ghost sm" data-refund="${e.id}">บันทึกคืนเงินแล้ว</button>`:''}${can('dep')&&sum>0&&!e.depRefunded?` <button class="btn ghost sm" data-rfman="${e.id}" title="คืนเงินนอกระบบ / ไม่มีใบลาออก">💸 คืนแมนนวล</button>`:''}</td></tr>`}).join('');
+  const all=S.emp.filter(e=>inScope(e.branch)&&e.status!=='รอตรวจสอบ'),F=S.depF,cnt=st=>st==='ทั้งหมด'?all.length:all.filter(e=>depSt(e)===st).length;
   const undec=S.emp.filter(e=>inScope(e.branch)&&e.status==='พ้นสภาพ'&&!e.depDecision&&!e.depRefunded&&depSum(e.id)>0);
   const forf=S.emp.filter(e=>inScope(e.branch)&&e.depDecision&&!e.depDecision.refund&&depSum(e.id)>0);
   return `<h2>เงินประกันการทำงาน</h2>
   ${undec.length?`<div class="note warn"><b>ยังไม่ได้ตัดสินคืน/ไม่คืนเงินประกัน ${undec.length} คน</b> (ยังไม่ได้เคลียร์วันออก): ${undec.map(e=>esc(e.name)+' ออก '+th(e.endDate)).join(', ')} · ยังไม่เข้ารอบโอนจนกว่าหัวหน้าจะเคลียร์</div>`:''}
   ${can('dep')?refundPanel():''}
   ${forf.length?`<h3>ไม่คืนเงินประกัน</h3><div class="tablewrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>สาขา</th><th>วันสุดท้าย</th><th class="num">เงินประกันสะสม</th><th>เหตุผล</th><th>ผู้อนุมัติ</th></tr>${forf.map(e=>`<tr><td>${e.id}</td><td>${esc(e.name)}${telOf(e)}</td><td>${e.branch}</td><td>${th(e.endDate)}</td><td class="num">${money(depSum(e.id))}</td><td style="white-space:normal">${esc(e.depDecision.reason)}${e.depDecision.note?' · '+esc(e.depDecision.note):''}</td><td>${esc(e.depDecision.by)} ${th(e.depDecision.date)}</td></tr>`).join('')}</table></div>`:''}
+  ${depRfBox()}
+  ${S.role.role==='admin'?`<div class="panel" style="border:2px solid ${S.depShow?'var(--ok,#16a34a)':'var(--line)'}"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="dep-show" ${S.depShow?'checked':''} style="width:22px;height:22px"><span><b>ให้พนักงานเห็นยอดเงินประกันของตัวเอง: ${S.depShow?'<span style="color:var(--ok,#16a34a)">เปิดอยู่</span>':'<span style="color:var(--bad,#b91c1c)">ปิดอยู่ (พนักงานไม่เห็น)</span>'}</b><br><small class="muted">เฉพาะแอดมินบริษัทเปิด/ปิดได้ · ตรวจยอดให้เรียบร้อยก่อนเปิด · ปิดแล้วระบบไม่ส่งยอดไปที่เครื่องพนักงานเลย</small></span></label></div>`:`<p class="muted">พนักงาน${S.depShow?'เห็น':'ยังไม่เห็น'}ยอดเงินประกันของตัวเอง (แอดมินบริษัทเป็นผู้เปิด/ปิด)</p>`}
   <h3>ยอดสะสมรายคน</h3>
   <p class="muted">หักเดือนละ ${money(DEP_MONTH)} จนครบ ${money(DEP_CAP)} บาท · งวดล่าสุดในระบบ: ${last?periodName(last):'-'} · ${can('import')?'อัปเดตโดยนำเข้าไฟล์เงินเดือนทุกงวด':'หัวหน้างานดูได้อย่างเดียว HR เป็นผู้นำเข้า'}</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${DEP_ST.map(x=>`<button class="btn ${F.st===x?'':'ghost'} sm" data-depst="${x}">${x} <b>${cnt(x)}</b></button>`).join('')}</div>
+  <div class="fields"><label class="f" style="flex:2">ค้นหา<input id="dep-q" value="${esc(F.q)}" placeholder="ชื่อ / ชื่อเล่น / รหัส PE / รหัส JMS"></label>
+   <label class="f">สาขา<select id="dep-br"><option value="">ทุกสาขา</option>${BRANCHES.filter(inScope).map(b=>`<option ${F.br===b?'selected':''}>${b}</option>`).join('')}</select></label>
+   <div class="f"><span>แสดง</span><b>${list.length} คน · สะสมรวม ${money(list.reduce((a,e)=>a+depSum(e.id),0))} บาท</b></div>
+   ${['admin','hr','gm'].includes(S.role.role)?'<div class="f"><span>&nbsp;</span><button class="btn ghost sm" id="dep-x">📥 Excel ตามที่กรอง</button></div>':''}</div>
   <div class="tablewrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>สาขา</th><th>สถานะ</th><th class="num">จำนวนงวด</th><th class="num">หักงวดล่าสุด</th><th class="num">สะสม</th><th class="num">เหลือเก็บ</th><th>สถานะเงินประกัน</th></tr>${rows}</table></div>
   ${can('import')?`<div class="panel" style="background:var(--bg)"><h3>นำเข้าไฟล์เงินเดือน</h3>
     <p class="muted">เลือกไฟล์ แล้วบอกระบบว่าคอลัมน์ไหนเป็นตัวระบุคน (เลขบัตร / รหัส JMS / รหัส PE / ชื่อ-นามสกุล) และคอลัมน์ไหนเป็นยอดหักเงินประกัน · ถ้านำเข้างวดเดิมซ้ำ ระบบแทนที่ยอดงวดนั้นให้ ไม่บวกซ้ำ</p>
@@ -2234,7 +2274,8 @@ function depAdm(){
       <label class="f">คอลัมน์ยอดหักเงินประกัน<select id="dep-colamt">${S.depSheet.head.map((h,i)=>`<option value="${i}" ${i===S.depSheet.gamt?'selected':''}>${esc(h||'คอลัมน์ '+(i+1))}</option>`).join('')}</select></label></div>
       <p class="muted">อ่านได้ ${S.depSheet.rows.length} แถว จากชีต "${esc(S.depSheet.sheet)}"</p>`:''}
     <div class="row">${S.depSheet?'<button class="btn" id="dep-go">นำเข้างวดนี้</button>':''}<button class="btn ghost" id="dep-demo">ทดลอง: นำเข้างวดตัวอย่าง (หัก 1,000 ทุกคนที่ทำงาน)</button></div>
-    ${S.depResult?`<div class="note ${S.depResult.miss.length?'warn':'ok'}">${S.depResult.text}${S.depResult.miss.length?'<br>หาไม่เจอในทะเบียน: '+S.depResult.miss.slice(0,15).map(esc).join(', ')+(S.depResult.miss.length>15?' …':''):''}</div>`:''}
+    ${S.depResult?`<div class="note ${S.depResult.miss.length?'warn':'ok'}">${S.depResult.text}${S.depResult.miss.length?` · <b>หาไม่เจอ ${S.depResult.miss.length} รายการ</b> (ดูตารางด้านล่าง)`:''}</div>`:''}
+    ${depMissBox()}
   </div>`:''}`;
 }
 // ===== ทรัพย์สินบริษัท: รายละเอียด (รูป ยี่ห้อ รุ่น SN) · ดูตามคน / ตามของ · ขอข้อมูลเพิ่มจากพนักงาน =====
@@ -3065,6 +3106,38 @@ function bindAdm(){
   on('#ins-purge',()=>{if(S.role.role!=='admin')return;const L=S.emp.filter(e=>e.source==='นำเข้าจากไฟล์ประกัน'&&!e.profileDone);if(!L.length)return toast('ไม่มีรายชื่อที่ต้องลบ');if(!confirm('ลบรายชื่อที่นำเข้าจากไฟล์ประกันและยังไม่ได้กรอกข้อมูล '+L.length+' คน?\nพนักงานจะกรอกข้อมูลใหม่เองได้ แล้วค่อยนำเข้าไฟล์ประกันอีกครั้งแบบ "จับคู่เฉพาะคนที่มีในทะเบียน"'))return;const ids=new Set(L.map(e=>e.id));S.emp=S.emp.filter(e=>!ids.has(e.id));S.assets=S.assets.filter(a=>!ids.has(a.emp));toast('ลบแล้ว '+L.length+' คน');render()});
   {const pm=$('#pay-m');if(pm)pm.onchange=()=>{S.payM=pm.value;render()}}
   on('#pay-dl',payDownload);
+  {const x=$('#dep-show');if(x)x.onchange=()=>{if(S.role.role!=='admin')return;S.depShow=x.checked;toast(x.checked?'เปิดให้พนักงานเห็นยอดเงินประกันแล้ว':'ปิดแล้ว — พนักงานไม่เห็นยอดเงินประกัน');render()}}
+  document.querySelectorAll('[data-depst]').forEach(b=>b.onclick=()=>{S.depF.st=b.dataset.depst;render()});
+  {const q=$('#dep-q');if(q)q.oninput=()=>{clearTimeout(S._dq);S._dq=setTimeout(()=>{S.depF.q=q.value;const pos=q.selectionStart;render();const n=$('#dep-q');if(n){n.focus();n.setSelectionRange(pos,pos)}},350)}}
+  {const b=$('#dep-br');if(b)b.onchange=()=>{S.depF.br=b.value;render()}}
+  on('#dep-x',async()=>{if(!window.XLSX)return toast('โหลดตัวสร้าง Excel ไม่สำเร็จ');const L=depFiltered();
+    const rows=[['รหัส PE','ชื่อ','ชื่อเล่น','สาขา','ตำแหน่ง','สถานะพนักงาน','วันสุดท้าย','จำนวนงวด','สะสม','เหลือเก็บ','สถานะเงินประกัน','คืนแล้ว (บาท)','วันที่คืน','หมายเหตุคืน']];
+    L.forEach(e=>{const sum=depSum(e.id);rows.push([e.id,e.name,e.nick||'',e.branch,e.pos,e.status,e.endDate||'',S.dep.filter(d=>d.emp===e.id).length,sum,e.status==='ทำงาน'?Math.max(0,DEP_CAP-sum):'',depSt(e),e.depRefund?e.depRefund.amt:'',e.depRefund?e.depRefund.date:(e.depRefunded||''),e.depRefund?e.depRefund.note||'':''])});
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[10,26,9,8,18,10,11,8,10,10,12,11,11,24].map(w=>({wch:w}));ws['!autofilter']={ref:'A1:N'+rows.length};XLSX.utils.book_append_sheet(wb,ws,'เงินประกัน');
+    const dl=await getDL();if(!dl)return;try{await dl.save({filename:'เงินประกัน_'+S.depF.st+'_'+iso(TODAY)+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('บันทึก Excel แล้ว')}catch(er){toast('บันทึกไม่สำเร็จ')}});
+  on('#dep-missx',async()=>{if(!window.XLSX)return toast('โหลดตัวสร้าง Excel ไม่สำเร็จ');const R=S.depResult;const rows=[['ชื่อ/ตัวระบุในไฟล์','ยอด','งวด']].concat(R.miss.map(m=>[m.key,m.amt,R.p]));
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,'หาไม่เจอ');
+    const dl=await getDL();if(!dl)return;try{await dl.save({filename:'เงินประกัน_หาไม่เจอ_'+R.p+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('บันทึก Excel แล้ว')}catch(er){toast('บันทึกไม่สำเร็จ')}});
+  document.querySelectorAll('[data-mput]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mput,R=S.depResult,m=R.miss[i];const v=(document.querySelector(`[data-mpick="${i}"]`)||{}).value||'';const e=E(v.split(' · ')[0].trim());
+    if(!e)return toast('เลือกพนักงานจากรายการ');const room=Math.max(0,DEP_CAP-depSum(e.id)),a=Math.min(m.amt,room);if(a<=0)return toast(e.name+' เงินประกันครบแล้ว');
+    S.dep.push({emp:e.id,period:R.p,amt:a});R.miss.splice(i,1);toast('ใส่ยอด '+money(a)+' ให้ '+e.name+(a<m.amt?' (ตัดส่วนเกินเพดาน)':''));render()});
+  document.querySelectorAll('[data-mskip]').forEach(b=>b.onclick=()=>{S.depResult.miss.splice(+b.dataset.mskip,1);render()});
+  document.querySelectorAll('[data-msug]').forEach(b=>b.onclick=()=>{const [i,id]=b.dataset.msug.split('|');const m=S.depResult.miss[+i];m.pick=nmOpt(E(id));m.ok=true;render()});
+  document.querySelectorAll('[data-mpick]').forEach(x=>x.onchange=()=>{const m=S.depResult.miss[+x.dataset.mpick];m.pick=x.value;m.ok=!!E(x.value.split(' · ')[0].trim());render()});
+  document.querySelectorAll('[data-mok]').forEach(x=>x.onchange=()=>{S.depResult.miss[+x.dataset.mok].ok=x.checked;render()});
+  on('#dep-mnone',()=>{S.depResult.miss.forEach(m=>m.ok=false);render()});
+  on('#dep-mall',()=>{const R=S.depResult;let ok=0,full=0,bad=0;const keep=[];
+    R.miss.forEach(m=>{const e=m.ok&&m.pick?E(m.pick.split(' · ')[0].trim()):null;if(!e){if(m.ok)bad++;keep.push(m);return}
+      const a=Math.min(m.amt,Math.max(0,DEP_CAP-depSum(e.id)));if(a<=0){full++;return}S.dep.push({emp:e.id,period:R.p,amt:a});ok++});
+    R.miss=keep;toast(`ใส่ยอดแล้ว ${ok} คน`+(full?` · ครบเพดานแล้ว ${full} คน`:'')+(bad?` · เลือกชื่อไม่ถูก ${bad} แถว`:''));render()});
+  document.querySelectorAll('[data-rfman]').forEach(b=>b.onclick=()=>{S.depRf=b.dataset.rfman;render();const x=$('#dep-rfbox');if(x)x.scrollIntoView({block:'center'})});
+  on('#rf-cancel',()=>{S.depRf=null;render()});
+  on('#rf-save',()=>{if(!can('dep'))return;const e=E(S.depRf);if(!e)return;const amt=+String($('#rf-amt').value).replace(/,/g,''),dt=$('#rf-date').value,note=$('#rf-note').value.trim();
+    if(!(amt>=0))return toast('ใส่ยอดที่คืน');if(!dt)return toast('ใส่วันที่คืน');
+    const lf=$('#rf-left');if(lf&&lf.checked){const ld=$('#rf-last').value;if(!ld)return toast('ใส่วันสุดท้ายที่ทำงาน');e.status='พ้นสภาพ';e.endDate=ld}
+    e.depRefund={amt,date:dt,note,by:S.role.name,at:iso(TODAY),manual:true};e.depRefunded=dt;
+    if(!e.depDecision)e.depDecision={refund:true,reason:'คืนแมนนวล (ไม่มีใบลาออกในระบบ)',note,by:S.role.name,date:iso(TODAY)};
+    S.depRf=null;toast('บันทึกคืนเงินประกัน '+e.name+' แล้ว');render()});
   on('#dep-demo',()=>{const p=$('#dep-period').value;S.depPeriod=p;const rows=S.emp.filter(e=>e.status==='ทำงาน'&&!isPT(e)).map(e=>[e.idCard,DEP_MONTH]);S.depResult=importDep(rows,p);render()});
   const fileEl=$('#dep-file');if(fileEl)fileEl.onchange=async()=>{const f=fileEl.files[0];if(!f)return;if(!window.XLSX){toast('อ่านไฟล์ไม่ได้');return}
     const wb=XLSX.read(await f.arrayBuffer());const sn=wb.SheetNames[0];const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
@@ -3109,9 +3182,9 @@ function importDep(rows,p){
   S.dep=S.dep.filter(d=>d.period!==p||!rows.length);// แทนที่งวดเดิม
   rows.forEach(([idv,amt])=>{const key=String(idv??'').trim();const n=+String(amt).replace(/,/g,'');if(!key||!n)return;
     const k13=key.replace(/\D/g,'');const nk=payNoTitle(key);const e=S.emp.find(x=>x.idCard===k13&&k13.length===13)||S.emp.find(x=>x.jms&&x.jms===key)||S.emp.find(x=>x.id===key)||(nk.includes(' ')?S.emp.filter(x=>payNoTitle(x.name)===nk).length===1&&S.emp.find(x=>payNoTitle(x.name)===nk):null);
-    if(!e){miss.push(key);return}
+    if(!e){miss.push({key,amt:n});return}
     const room=Math.max(0,DEP_CAP-depSum(e.id));const a=Math.min(n,room);if(a<n)capped++;if(a>0){S.dep.push({emp:e.id,period:p,amt:a});ok++;total+=a}});
-  return{miss,text:`นำเข้างวด ${periodName(p)}: ${ok} คน รวม ${money(total)} บาท${capped?` · ${capped} คนเกินเพดาน ${money(DEP_CAP)} ตัดส่วนเกินออก`:''}`};
+  return{miss,p,text:`นำเข้างวด ${periodName(p)}: ${ok} คน รวม ${money(total)} บาท${capped?` · ${capped} คนเกินเพดาน ${money(DEP_CAP)} ตัดส่วนเกินออก`:''}`};
 }
 // ----- แบล็กลิสต์ -----
 function blackAdm(){
@@ -4099,7 +4172,7 @@ const REAL={on:true,api:API_URL,token:'',me:null,snap:null,busy:false,again:fals
 const RC={emp:r=>r.id,leave:r=>r.no,resign:r=>r.no,punch:r=>r.emp+'|'+r.date,apps:r=>r.no,dep:r=>r.emp+'|'+r.period,black:r=>r.idCard,users:r=>String(r.email||'').toLowerCase(),assets:r=>r.no,counts:r=>r.no,repairs:r=>r.no,warn:r=>r.no,blReq:r=>r.emp+'|'+r.date,vol:r=>r.branch+'|'+r.date,hcReq:r=>r.no,moves:r=>r.no,evals:r=>r.no,acks:r=>r.emp+'|'+r.doc+'|'+r.ver,rosterLog:r=>r.emp+'|'+r.date+'|'+r.at,pdpaCons:r=>r.who+'|'+r.kind+'|'+r.date,dsr:r=>r.no,fixReq:r=>r.no,msgs:r=>r.no,uniOrd:r=>r.no,contracts:r=>r.no,ann:r=>r.no,renew:r=>r.emp+'|'+r.ver,breach:r=>r.no,access:r=>r.at+'|'+r.by+'|'+r.emp+'|'+r.what,pdpaDel:r=>r.at+'|'+r.what};
 const RMAP={mark:()=>ATT.mark,rain:()=>ATT.rain,roster:()=>ATT.roster,depDed:()=>S.depDed,stock:()=>S.stock};
 const attCfgOf=()=>{const o={};Object.keys(ATT).forEach(k=>{if(!['mark','rain','roster'].includes(k))o[k]=ATT[k]});return o};
-const RSET={ATT:attCfgOf,LEAVE_CFG:()=>LEAVE_CFG,LEAVE:()=>LEAVE,PDPA:()=>PDPA,hc:()=>({hcRatio:S.hcRatio,hcDays:S.hcDays,fillSla:S.fillSla,hcOn:!!S.hcOn}),misc:()=>({dedCap:S.dedCap,oldRegOn:S.oldRegOn,oldRegUntil:S.oldRegUntil,policy:S.policy,org:S.org||null,notifyAdmin:S.notifyAdmin||'',uni:S.uni||null,nudge:S.nudge||{},todoForce:S.todoForce!==false,codWarn:S.codWarn||''})};
+const RSET={ATT:attCfgOf,LEAVE_CFG:()=>LEAVE_CFG,LEAVE:()=>LEAVE,PDPA:()=>PDPA,hc:()=>({hcRatio:S.hcRatio,hcDays:S.hcDays,fillSla:S.fillSla,hcOn:!!S.hcOn}),misc:()=>({dedCap:S.dedCap,oldRegOn:S.oldRegOn,oldRegUntil:S.oldRegUntil,policy:S.policy,org:S.org||null,notifyAdmin:S.notifyAdmin||'',uni:S.uni||null,nudge:S.nudge||{},todoForce:S.todoForce!==false,codWarn:S.codWarn||'',depShow:!!S.depShow})};
 function rSetApply(n,v){if(!v)return;if(n==='ATT')Object.assign(ATT,v);else if(n==='LEAVE_CFG')Object.assign(LEAVE_CFG,v);else if(n==='LEAVE')Object.keys(v).forEach(k=>LEAVE[k]=Object.assign(LEAVE[k]||{},v[k]));else if(n==='PDPA')Object.assign(PDPA,v);else{Object.assign(S,v);if(n==='misc'&&v.org)applyOrg(v.org)}}
 async function api(a,p){
   const t0=performance.now(),body=JSON.stringify(Object.assign({a,t:REAL.token},p||{}));let res;try{res=await fetch(REAL.api,{method:'POST',body});}catch(e){throw new Error('เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ต')}
