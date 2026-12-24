@@ -1551,7 +1551,7 @@ function clockView(){if(!(S.who&&E(S.who)))return realLoginEmp();
 const statusPill=s=>`<span class="pill ${s==='อนุมัติ'||s==='ทำงาน'?'p-ok':s==='รออนุมัติ'||s==='รอตรวจสอบ'?'p-warn':s==='ไม่อนุมัติ'||s==='พ้นสภาพ'?'p-bad':'p-n'}">${s}</span>`;
 
 // ---------- admin ----------
-const ROLE_NAME={admin:'แอดมินบริษัท',hr:'HR',gm:'GM (ผู้จัดการทั่วไป · ทุกสาขา)',rm:'RM (ดูแลทุกสาขา)',spv:'หัวหน้างานสาขา (SPV)'};
+const ROLE_NAME={admin:'แอดมินบริษัท',hr:'HR',gm:'GM (ผู้จัดการทั่วไป · ทุกสาขา)',rm:'RM (ดูแลทุกสาขา)',spv:'หัวหน้างานสาขา (SPV)',clerk:'ธุรการ (ตรวจข้อมูลพนักงานเท่านั้น)'};
 const inScope=b=>!S.role||!S.role.branch||b===S.role.branch;
 function orgFix(){if(typeof ATT==='undefined')return;ATT.geo=ATT.geo||{};BRANCHES.forEach(b=>{if(!ATT.geo[b])ATT.geo[b]={lat:0,lng:0,r:200};S.stock=S.stock||{};if(!S.stock[b])S.stock[b]={}})}
 function applyOrg(o){if(!o)return;if(Array.isArray(o.branches)&&o.branches.length)BRANCHES.splice(0,BRANCHES.length,...o.branches);if(Array.isArray(o.positions)&&o.positions.length)POSITIONS.splice(0,POSITIONS.length,...o.positions);if(!POSITIONS.includes('RM'))POSITIONS.unshift('RM');if(!POSITIONS.includes('GM'))POSITIONS.unshift('GM');if(o.apply&&typeof o.apply==='object'){Object.keys(APPLY_POS).forEach(k=>delete APPLY_POS[k]);Object.assign(APPLY_POS,o.apply);if(!Object.values(APPLY_POS).some(v=>v[0]==='RM'))APPLY_POS['ผู้จัดการภาค (RM)']=['RM',''];if(!Object.values(APPLY_POS).some(v=>v[0]==='GM'))APPLY_POS['ผู้จัดการทั่วไป (GM)']=['GM','']}orgFix()}
@@ -1573,7 +1573,27 @@ function admLogin(){return realLoginBo();
    <tr><td>RM</td><td>ทุกสาขา</td><td style="white-space:normal">อนุมัติลา ลาออก ผู้สมัคร ประเมิน เหมือน SPV แต่ครบทุกสาขา</td></tr>
    <tr><td>SPV แต่ละสาขา</td><td>เฉพาะสาขาตัวเอง</td><td style="white-space:normal">พิจารณาใบลา · อนุมัติลาออก/เคลียร์วันออก · ผู้สมัคร · ประเมินทดลองงาน · กรอกยอดพัสดุ · ขอเพิ่มคน · เลิกจ้าง · แจกทรัพย์สิน/ตรวจนับ · ใบเตือน (ทุกสาขามีรายการค้างให้ลอง)</td></tr></table></div></section>`;
 }
-function admView(){if(!S.role)return admLogin();return `<div class="row rl-bar"><span><b>${esc(S.role.name)}</b> · ${ROLE_NAME[S.role.role]||S.role.role}${S.role.branch?' สาขา '+S.role.branch:''}</span><span class="muted" id="rl-status"></span>${S.role.role==='admin'&&REAL.stats&&REAL.stats.full?`<span class="muted sm" title="เวลาที่ระบบหลังบ้าน (Apps Script) ใช้โหลดข้อมูลครั้งล่าสุด และขนาดข้อมูล${REAL.sz?'&#10;ข้อมูลที่ใหญ่สุด: '+Object.entries(REAL.sz).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>k+' '+v+' KB').join(' · '):''}">⏱ โหลดข้อมูล ${(REAL.stats.full.ms/1000).toFixed(1)} วิ · ${REAL.stats.full.kb>1024?(REAL.stats.full.kb/1024).toFixed(1)+' MB':REAL.stats.full.kb+' KB'}${REAL.stats.sync?` · บันทึก ${(REAL.stats.sync.ms/1000).toFixed(1)} วิ`:''}</span>`:''}<span style="margin-left:auto"></span><button class="btn sm" id="rl-ref">🔄 โหลดข้อมูลใหม่</button>${window.Notification&&Notification.permission!=='granted'?'<button class="btn ghost sm" id="rl-ntf">🔔 เปิดแจ้งเตือน</button>':''}<a class="btn ghost sm" href="kpi.html" style="text-decoration:none">📊 KPI</a><button class="btn ghost sm" id="rl-cp">เปลี่ยนรหัสผ่าน</button><button class="btn ghost sm" id="rl-out">ออกจากระบบ</button></div>${S.cpOpen?`<section class="panel"><div class="fields"><label class="f">รหัสผ่านเดิม<input id="cp-o" type="password"></label><label class="f">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input id="cp-n" type="password"></label></div><div class="row"><button class="btn" id="cp-save">บันทึก</button></div></section>`:''}`+_admView()}
+function admView(){if(!S.role)return admLogin();return `<div class="row rl-bar"><span><b>${esc(S.role.name)}</b> · ${ROLE_NAME[S.role.role]||S.role.role}${S.role.branch?' สาขา '+S.role.branch:''}</span><span class="muted" id="rl-status"></span>${S.role.role==='admin'&&REAL.stats&&REAL.stats.full?`<span class="muted sm" title="เวลาที่ระบบหลังบ้าน (Apps Script) ใช้โหลดข้อมูลครั้งล่าสุด และขนาดข้อมูล${REAL.sz?'&#10;ข้อมูลที่ใหญ่สุด: '+Object.entries(REAL.sz).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>k+' '+v+' KB').join(' · '):''}">⏱ โหลดข้อมูล ${(REAL.stats.full.ms/1000).toFixed(1)} วิ · ${REAL.stats.full.kb>1024?(REAL.stats.full.kb/1024).toFixed(1)+' MB':REAL.stats.full.kb+' KB'}${REAL.stats.sync?` · บันทึก ${(REAL.stats.sync.ms/1000).toFixed(1)} วิ`:''}</span>`:''}<span style="margin-left:auto"></span><button class="btn sm" id="rl-ref">🔄 โหลดข้อมูลใหม่</button>${window.Notification&&Notification.permission!=='granted'?'<button class="btn ghost sm" id="rl-ntf">🔔 เปิดแจ้งเตือน</button>':''}${S.role.role==='clerk'?'':'<a class="btn ghost sm" href="kpi.html" style="text-decoration:none">📊 KPI</a>'}<button class="btn ghost sm" id="rl-cp">เปลี่ยนรหัสผ่าน</button><button class="btn ghost sm" id="rl-out">ออกจากระบบ</button></div>${S.cpOpen?`<section class="panel"><div class="fields"><label class="f">รหัสผ่านเดิม<input id="cp-o" type="password"></label><label class="f">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input id="cp-n" type="password"></label></div><div class="row"><button class="btn" id="cp-save">บันทึก</button></div></section>`:''}`+(S.role.role==='clerk'?clerkView():_admView())}
+// ---------- ธุรการ: ตรวจ/แก้ ชื่อ เบอร์ รหัส JMS ชื่อ JMS ตำแหน่ง เท่านั้น ----------
+const CK_F=['name','phone','jms','jmsName','pos'];
+const ckMiss=e=>!e.phone||!e.jms||!e.jmsName;
+function clerkView(){
+  const F=S.ckF||(S.ckF={q:'',st:'ทั้งหมด'}),q=F.q.trim().toLowerCase(),all=S.emp.filter(e=>e.status==='ทำงาน'&&inScope(e.branch));
+  const ST={'ทั้งหมด':()=>true,'ยังไม่ได้เช็ค':e=>!e.clerkChk,'เช็คแล้ว':e=>!!e.clerkChk,'ข้อมูลไม่ครบ':ckMiss};
+  const L=all.filter(e=>ST[F.st](e)&&(!q||[e.id,e.name,e.phone,e.jms,e.jmsName,e.pos].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.branch).localeCompare(b.branch)||String(a.name).localeCompare(String(b.name),'th'));
+  const posOpt=v=>[...new Set([...POSITIONS,v].filter(Boolean))].map(p=>`<option value="${esc(p)}"${p===v?' selected':''}>${esc(POS_LABEL[p]||p)}</option>`).join('');
+  return `<h2>ตรวจข้อมูลพนักงาน</h2>
+  <p class="muted">โทรเช็คทีละคน ถ้าข้อมูลไม่ตรงให้แก้ในช่องแล้วกด "บันทึก" · เช็คแล้วข้อมูลถูกต้องกด "✓ เช็คแล้ว" · ทุกการแก้ไขระบบบันทึกชื่อผู้แก้และเวลาไว้</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${Object.keys(ST).map(k=>`<button class="btn ${F.st===k?'':'ghost'} sm" data-ckst="${k}">${k} <b>${all.filter(ST[k]).length}</b></button>`).join('')}</div>
+  <div class="fields"><label class="f" style="flex:2">ค้นหา<input id="ck-q" value="${esc(F.q)}" placeholder="ชื่อ / เบอร์ / รหัส JMS / รหัส PE"></label><div class="f"><span>แสดง</span><b>${L.length} คน</b></div></div>
+  <div class="tablewrap"><table class="ck-t"><tr><th>รหัส · สาขา</th><th>ชื่อ - นามสกุล</th><th>เบอร์โทร</th><th>รหัส JMS</th><th>ชื่อ JMS</th><th>ตำแหน่ง</th><th></th></tr>
+  ${L.map(e=>`<tr data-ckrow="${e.id}"><td class="sm" style="white-space:nowrap">${e.id}<br>${esc(e.branch)}</td>
+    <td><input data-ckf="name" value="${esc(e.name||'')}" style="min-width:190px"></td>
+    <td><input data-ckf="phone" value="${esc(e.phone||'')}" inputmode="tel" style="min-width:115px"${e.phone?'':' placeholder="ยังไม่มี"'}>${e.phone?`<br><a href="tel:${esc(e.phone)}" class="sm">📞 โทร</a>`:''}</td>
+    <td><input data-ckf="jms" value="${esc(e.jms||'')}" style="min-width:120px"${e.jms?'':' placeholder="ยังไม่มี"'}></td>
+    <td><input data-ckf="jmsName" value="${esc(e.jmsName||'')}" style="min-width:150px"${e.jmsName?'':' placeholder="ยังไม่มี"'}></td>
+    <td><select data-ckf="pos">${posOpt(e.pos)}</select></td>
+    <td style="white-space:nowrap"><button class="btn sm" data-cksave="${e.id}">บันทึก</button> ${e.clerkChk?`<span class="pill p-ok">✓ เช็คแล้ว ${th(e.clerkChk)}</span>`:`<button class="btn ghost sm" data-ckok="${e.id}">✓ เช็คแล้ว</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">ไม่มีรายชื่อ</td></tr>'}</table></div>`}
 function _admView(){
   if(!S.role)return admLogin();
   const emp=S.emp.filter(e=>inScope(e.branch));
@@ -3048,7 +3068,7 @@ function usersAdm(){
   <div class="tablewrap"><table><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>อีเมลรับแจ้งเตือน</th><th>สิทธิ์</th><th>สาขา</th><th></th></tr>${rows}</table></div>
   <div class="fields"><label class="f">อีเมล Google<input id="nu-email" placeholder="name@gmail.com"></label><label class="f">ชื่อ<input id="nu-name"></label>
   <label class="f">สิทธิ์<select id="nu-role">${Object.entries(ROLE_NAME).map(([k,v])=>`<option value="${k}" ${k==='spv'?'selected':''}>${v}</option>`).join('')}</select></label>
-  <label class="f">สาขา (หัวหน้างาน)<select id="nu-br">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}</select></label></div>
+  <label class="f">สาขา (SPV / ธุรการ)<select id="nu-br">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}<option value="">ทุกสาขา (เฉพาะธุรการ)</option></select></label></div>
   <div class="row"><button class="btn" id="nu-add">เพิ่มสิทธิ์</button></div>`;
 }
 function enhanceDates(){
@@ -3103,6 +3123,17 @@ function enhancePickers(){
 }
 function bindAdm(){
   const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
+  if(S.role&&S.role.role==='clerk'){
+    document.querySelectorAll('[data-ckst]').forEach(b=>b.onclick=()=>{S.ckF.st=b.dataset.ckst;render()});
+    {const q=$('#ck-q');if(q)q.oninput=()=>{clearTimeout(S._ckq);S._ckq=setTimeout(()=>{S.ckF.q=q.value;const p=q.selectionStart;render();const n=$('#ck-q');if(n){n.focus();n.setSelectionRange(p,p)}},350)}}
+    const rowVals=id=>{const r=document.querySelector(`[data-ckrow="${id}"]`),o={};r.querySelectorAll('[data-ckf]').forEach(x=>o[x.dataset.ckf]=x.value.replace(/\s+/g,' ').trim());return o};
+    document.querySelectorAll('[data-cksave]').forEach(b=>b.onclick=()=>{const e=E(b.dataset.cksave);if(!e)return;const v=rowVals(e.id);
+      if(!v.name)return toast('ชื่อห้ามว่าง');v.phone=v.phone.replace(/\D/g,'');if(v.phone&&!/^0\d{8,9}$/.test(v.phone))return toast('เบอร์โทรไม่ถูกต้อง');
+      if(v.phone&&S.emp.some(x=>x.id!==e.id&&x.status==='ทำงาน'&&String(x.phone||'').replace(/\D/g,'')===v.phone))return toast('เบอร์นี้ซ้ำกับพนักงานคนอื่น');
+      const ch=CK_F.filter(f=>String(e[f]||'')!==String(v[f]||''));if(!ch.length)return toast('ข้อมูลเท่าเดิม');ch.forEach(f=>e[f]=v[f]);e.clerkChk=iso(TODAY);toast('บันทึก '+e.name+' แล้ว');render()});
+    document.querySelectorAll('[data-ckok]').forEach(b=>b.onclick=()=>{const e=E(b.dataset.ckok);if(!e)return;const v=rowVals(e.id);if(CK_F.some(f=>String(e[f]||'')!==String(v[f]||'')))return toast('มีช่องที่แก้ไว้ — กด "บันทึก" ก่อน');e.clerkChk=iso(TODAY);render()});
+    return;
+  }
   on('#adm-in',()=>{S.role=S.users[+$('#adm-user').value];S.selApp=S.selEmp=null;S.insOut=null;render()});
   on('#adm-out',()=>{S.role=null;render()});
   document.querySelectorAll('[data-rsclr]').forEach(b=>b.onclick=()=>{S.rsSel=b.dataset.rsclr;S.rsMode='clear';render();const p=$('#rs-panel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'start'})});
@@ -3314,7 +3345,7 @@ function bindAdm(){
   on('#org-addp',()=>{const p=$('#org-pos').value.trim();if(!p)return toast('กรอกชื่อตำแหน่ง');if(POSITIONS.includes(p))return toast('มีตำแหน่งนี้แล้ว');POSITIONS.push(p);if($('#org-posapp').checked&&!APPLY_POS[p])APPLY_POS[p]=[p,''];saveOrg();toast('เพิ่มตำแหน่ง '+p+' แล้ว');render()});
   document.querySelectorAll('[data-orgdelp]').forEach(x=>x.onclick=()=>{const p=x.dataset.orgdelp;if(S.emp.some(e=>e.pos===p&&e.status!=='พ้นสภาพ'))return toast('ยังมีพนักงานตำแหน่งนี้');POSITIONS.splice(POSITIONS.indexOf(p),1);Object.keys(APPLY_POS).forEach(k=>{if(APPLY_POS[k][0]===p)delete APPLY_POS[k]});saveOrg();toast('ลบตำแหน่ง '+p+' แล้ว');render()});
   document.querySelectorAll('[data-orgapp]').forEach(x=>x.onchange=()=>{const p=x.dataset.orgapp;if(x.checked){if(!Object.values(APPLY_POS).some(v=>v[0]===p))APPLY_POS[p]=[p,'']}else{if(Object.keys(APPLY_POS).length<=1)return render();Object.keys(APPLY_POS).forEach(k=>{if(APPLY_POS[k][0]===p)delete APPLY_POS[k]})}saveOrg();render()});
-  on('#nu-add',()=>{const em=$('#nu-email').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){toast('ใส่อีเมล Google ให้ถูกต้อง');return}const role=$('#nu-role').value;S.users.push({email:em,name:$('#nu-name').value.trim()||em,role,branch:role==='spv'?$('#nu-br').value:''});toast('เพิ่มสิทธิ์แล้ว');render()});
+  on('#nu-add',()=>{const em=$('#nu-email').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){toast('ใส่อีเมล Google ให้ถูกต้อง');return}const role=$('#nu-role').value;if(role==='spv'&&!$('#nu-br').value)return toast('SPV ต้องเลือกสาขา');S.users.push({email:em,name:$('#nu-name').value.trim()||em,role,branch:['spv','clerk'].includes(role)?$('#nu-br').value:''});toast('เพิ่มสิทธิ์แล้ว');render()});
 }
 function importDep(rows,p){
   let ok=0,total=0,capped=0;const miss=[];
