@@ -787,6 +787,7 @@ function empView(){
   return `${noticeModal(e)}${who}${wPend.length?`<div class="panel" style="border:2px solid var(--brand,#b3141f);background:#fff4f4"><b>📩 มีหนังสือตักเตือนรอคุณเซ็นรับทราบ ${wPend.length} ฉบับ</b><p class="muted sm" style="margin:4px 0 8px">กรุณาอ่านและเซ็นรับทราบภายในวันนี้</p><button class="btn" data-go="wsign">อ่านและเซ็นรับทราบ</button></div>`:''}${clk}${e.status==='รอตรวจสอบ'?'<div class="note warn">ข้อมูลของคุณรอหัวหน้างานตรวจสอบ ใช้เมนูได้ตามปกติ</div>':''}
     <div class="mecard"><div><span class="muted">รหัส</span><b>${e.id}</b></div><div><span class="muted">JMS</span><b>${esc(e.jms||'-')}</b></div><div><span class="muted">อายุงานตามสัญญา</span><b>${ctrTenure(e)}</b></div><div><span class="muted">สถานะ</span><b>${isPT(e)?'พาร์ทไทม์':probation(e)}</b></div>${S.depShow?`<div><span class="muted">เงินประกันสะสม</span><b>${money(depSum(e.id))}</b></div>`:''}${hasLeave(e)?`<div><span class="muted">ลากิจคงเหลือ</span><b>${Math.max(0,quota(e,'personal')-leaveUsed(e.id,'personal',TODAY.getFullYear()))} วัน</b></div>`:''}</div>
     <div><h1>เมนูพนักงาน</h1></div>${fixOpen(e.id).length?`<div class="note warn" style="border-width:2px"><b>📌 บริษัทแจ้งให้แก้ไข/ส่งเอกสารเพิ่ม ${fixOpen(e.id).length} เรื่อง</b> <button class="btn sm" data-go="fix">ดูและแก้ไข</button></div>`:''}${noticeOk(e.id)?'':'<div class="note warn">บริษัทมีประกาศความเป็นส่วนตัว (PDPA) ฉบับใหม่ กรุณาอ่านและกดรับทราบ <button class="back" data-go="pdpa">อ่านเลย</button></div>'}
+    ${S.assets.filter(a=>a.emp===e.id&&needSignP(a)).length?`<div class="note warn" style="border-width:2px"><b>✍️ มีทรัพย์สินบริษัทรอคุณเซ็นรับ ${S.assets.filter(a=>a.emp===e.id&&needSignP(a)).length} รายการ</b> <button class="btn sm" data-go="myasset">ตรวจของแล้วเซ็นรับ</button></div>`:''}
     ${S.assets.filter(a=>a.emp===e.id&&asReq(a)).length?`<div class="note warn" style="border-width:2px"><b>📦 หัวหน้าขอข้อมูลทรัพย์สินที่คุณถือ ${S.assets.filter(a=>a.emp===e.id&&asReq(a)).length} รายการ</b> (รูป / ยี่ห้อ / รุ่น / SN) <button class="btn sm" data-go="myasset">ส่งข้อมูล</button></div>`:''}
     
     ${docGaps(e).length?`<div class="note warn" style="border-width:2px"><b>📄 เอกสาร/ข้อมูลของคุณยังไม่ครบ:</b> ${docGaps(e).map(x=>esc(x[1])).join(', ')} <button class="btn sm" data-go="gap">ส่งเอกสาร</button></div>`:''}
@@ -1439,7 +1440,7 @@ function updateView(e,who){
   </div>
   ${isNew?'':`<h3>ของบริษัทที่ถืออยู่ <button class="btn ghost sm" data-go="myasset" type="button">ดูรายละเอียด / เพิ่มรูป SN</button></h3><p class="muted">ลืมแจ้ง หรือแจ้งจำนวนผิด แก้ตรงนี้ได้ รายการที่หัวหน้ายืนยันแล้วแก้เองไม่ได้ ถ้าผิดให้แจ้งหัวหน้า</p>
   <div class="ua-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">${h.map(a=>selfPend(a)?`<div class="ua-item" style="border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(a.type)}</b><span class="pill p-warn">รอหัวหน้าตรวจ</span></div><div class="row" style="margin:8px 0 0;gap:8px;flex-wrap:nowrap"><label style="flex:0 0 80px">จำนวน<input class="ua-q" data-no="${a.no}" value="${a.qty}" inputmode="numeric" style="text-align:right"></label><label style="flex:1;min-width:0">SN / ไซซ์ (ถ้ามี)<input class="ua-d" data-no="${a.no}" value="${esc(a.detail==='พนักงานแจ้งเอง รอหัวหน้าตรวจ'?'':a.detail)}"></label><button class="btn ghost sm" type="button" data-uadel="${a.no}" style="align-self:flex-end">ลบ</button></div></div>`:`<div class="ua-item" style="border:1px solid var(--line);border-radius:10px;padding:10px"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(a.type)} × ${a.qty}</b><span class="pill p-ok">ยืนยันแล้ว</span></div>${a.detail?`<div class="muted">${esc(a.detail)}</div>`:''}</div>`).join('')||'<div class="muted">ยังไม่มีรายการ</div>'}</div>
-  <div class="row"><select id="ua-type" style="max-width:200px">${[...new Set([...OLD_ASSETS,...ASSET_TYPES])].map(t=>`<option>${esc(t)}</option>`).join('')}</select><input id="ua-qty" inputmode="numeric" placeholder="จำนวน" style="max-width:90px"><button class="btn ghost sm" type="button" id="ua-add">+ เพิ่มของที่ถืออยู่</button></div>`}
+  <div class="row"><select id="ua-type" style="max-width:200px">${[...new Set([...OLD_ASSETS,...asTypes()])].map(t=>`<option>${esc(t)}</option>`).join('')}</select><input id="ua-qty" inputmode="numeric" placeholder="จำนวน" style="max-width:90px"><button class="btn ghost sm" type="button" id="ua-add">+ เพิ่มของที่ถืออยู่</button></div>`}
   ${sigPad('sg-upd','ลายมือชื่อผู้แก้ไขข้อมูล')}
   <div class="row"><button class="btn" id="u-save">${isNew?'ส่งลงทะเบียน':'บันทึกข้อมูล'}</button></div></section>`;
 }
@@ -2293,28 +2294,56 @@ const AS_F=[['photo','รูปทรัพย์สิน'],['brand','ยี่
 const asWear=t=>/เสื้อ|แจ็คเก็ต|หมวก|กางเกง|ยูนิฟอร์ม|รองเท้า/.test(t||'');
 const asNeed=a=>asWear(a.type)?['size']:/ซิม/.test(a.type||'')?['sn']:['photo','brand','model','sn'];
 const asMiss=a=>a.returned?[]:asNeed(a).filter(f=>!a[f]);
+// ---------- ทะเบียนทรัพย์สิน: ประเภท/ราคา/การเคลื่อนไหว ----------
+const AS_COND=['ใหม่','ดี','พอใช้','ชำรุด'];
+const AS_CATS=['อุปกรณ์ไอที','อุปกรณ์คลัง','เฟอร์นิเจอร์','เครื่องใช้สำนักงาน','เครื่องแต่งกาย','ยานพาหนะ','อื่น ๆ'];
+const asTypes=()=>[...new Set([...ASSET_TYPES.filter(t=>t!=='อื่น ๆ'),...(S.asCat||[]).map(x=>x.t).filter(Boolean),'อื่น ๆ'])];
+const asCatOf=t=>(S.asCat||[]).find(x=>x.t===t)||{};
+const asUnit=t=>asCatOf(t).unit||'ชิ้น';
+const isAdm=()=>!!(S.role&&S.role.role==='admin');
+const asPriceOf=t=>+((S.asPrice||{})[t]||0);
+const asUnitP=a=>+(a.price||asPriceOf(a.type)||0);
+const needSignP=a=>!!(a.needSign&&!a.sign&&!a.returned);
+const AL_KIND={in:'📥 รับเข้าคลัง',move:'🚚 ย้ายคลัง',out:'🗑️ ตัดออกจากคลัง',xfer:'🔁 โอนระหว่างพนักงาน',lost:'⚠️ หาย / ชำรุด',ret:'↩ รับคืนเข้าคลัง',issue:'📤 แจกให้พนักงาน'};
+function alAdd(o){S.asLog=S.asLog||[];seq.al=Math.max(seq.al||1,S.asLog.length+1);let no;do{no='AL-'+String(seq.al++).padStart(4,'0')}while(S.asLog.some(x=>x.no===no));S.asLog.push(Object.assign({no,date:iso(TODAY),by:S.role.name,at:nowStamp()},o))}
+function newAsNo(){let no;do{no='AS-'+String(seq.as++).padStart(4,'0')}while(S.assets.some(x=>x.no===no));return no}
+const asEmpList=()=>`<datalist id="as-emps">${S.emp.filter(e=>inScope(e.branch)&&e.status==='ทำงาน').map(e=>`<option value="${e.id} · ${esc(e.name)} · ${e.branch}">`).join('')}</datalist>`;
 const asLbl=f=>(AS_F.find(x=>x[0]===f)||[f,f])[1];
 const asReq=a=>!!(a.needInfo&&!a.needInfo.doneAt&&!a.returned);
 const asDone=a=>!!(a.needInfo&&a.needInfo.doneAt&&!a.returned);
 const asDesc=a=>{const s=[[a.brand,a.model].filter(Boolean).join(' '),a.sn?'SN '+a.sn:'',a.size?'ไซซ์ '+a.size:''].filter(Boolean).join(' · ');return s||(a.detail&&!/พนักงานแจ้งเอง/.test(a.detail)?a.detail:'')};
-function asPill(a){if(a.returned)return `<span class="pill p-n">คืนแล้ว ${th(a.returned)}</span>`;if(selfPend(a))return '<span class="pill p-warn">พนักงานแจ้งเอง รอตรวจ</span>';if(asReq(a))return '<span class="pill p-warn">รอพนักงานเพิ่มข้อมูล</span>';if(asDone(a))return '<span class="pill p-mid">พนักงานส่งข้อมูลแล้ว รอตรวจ</span>';
+function asPill(a){if(a.returned){if(a.retKind==='โอน')return `<span class="pill p-n">โอนให้ ${esc((E((a.xferTo||{}).emp)||{}).name||'')} แล้ว ${th(a.returned)}</span>`;if(a.retKind&&a.retKind!=='คืน')return `<span class="pill p-bad">${esc(a.retKind)} ${th(a.returned)}</span>`;return `<span class="pill p-n">คืนแล้ว ${th(a.returned)}</span>`}
+  if(needSignP(a))return '<span class="pill p-warn">✍️ รอพนักงานเซ็นรับ</span>';if(selfPend(a))return '<span class="pill p-warn">พนักงานแจ้งเอง รอตรวจ</span>';if(asReq(a))return '<span class="pill p-warn">รอพนักงานเพิ่มข้อมูล</span>';if(asDone(a))return '<span class="pill p-mid">พนักงานส่งข้อมูลแล้ว รอตรวจ</span>';
   const m=asMiss(a);return m.length?`<span class="pill p-bad">ขาด ${m.map(asLbl).join(', ')}</span>`:'<span class="pill p-ok">ถืออยู่ ข้อมูลครบ</span>'}
 function asDetail(a){const e=E(a.emp)||{},ed=can('card'),miss=asMiss(a),ni=a.needInfo;
   return `<div class="panel as-det" id="as-det" style="border:2px solid var(--brand)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${a.no} · ${esc(a.type)} ${asPill(a)}</h3><button class="btn ghost sm" id="asd-x">ปิด</button></div>
    <p style="margin:6px 0">ผู้ถือ <b>${esc(e.name||a.emp)}</b> (${esc(a.emp)}) · สาขา ${esc(e.branch||'')} ${statusPill(e.status||'')} · แจกวันที่ ${th(a.issued)} โดย ${esc(a.by||'')}${a.ok?' · ยืนยันโดย '+esc(a.ok.by):''}</p>
    <div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:180px">${a.photo?attachGrid({},[{t:'รูปทรัพย์สิน',v:a.photo}]):'<div class="muted" style="border:1px dashed var(--line);border-radius:10px;padding:26px 18px">ยังไม่มีรูป</div>'}</div>
     <div style="flex:1;min-width:240px">${ed?`<div class="fields">
-     <label class="f">ประเภท<select id="asd-type">${[...new Set([...ASSET_TYPES,...OLD_ASSETS,a.type])].map(t=>`<option${t===a.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+     <label class="f">ประเภท<select id="asd-type">${[...new Set([...asTypes(),...OLD_ASSETS,a.type])].map(t=>`<option${t===a.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
      <label class="f">ยี่ห้อ<input id="asd-brand" value="${esc(a.brand||'')}" placeholder="เช่น Urovo, Samsung"></label>
      <label class="f">รุ่น<input id="asd-model" value="${esc(a.model||'')}" placeholder="เช่น DT40"></label>
      <label class="f">Serial No. / เลขเครื่อง<input id="asd-sn" value="${esc(a.sn||'')}"></label>
      <label class="f">ไซซ์<input id="asd-size" value="${esc(a.size||'')}" placeholder="เสื้อ: S M L XL"></label>
+     <label class="f">รหัสทรัพย์สิน / เลขป้าย<input id="asd-code" value="${esc(a.code||'')}" placeholder="เช่น PE-IT-0012"></label>
+     <label class="f">สภาพ<select id="asd-cond"><option value="">-</option>${AS_COND.map(c=>`<option${a.cond===c?' selected':''}>${c}</option>`).join('')}</select></label>
+     ${isAdm()?`<label class="f">ราคา/หน่วย (บาท) <small class="muted">เฉพาะแอดมินบริษัท</small><input id="asd-price" inputmode="decimal" value="${a.price||''}" placeholder="${asPriceOf(a.type)||''}"></label>`:''}
      <label class="f">จำนวน<input id="asd-qty" value="${a.qty}" inputmode="numeric"></label>
      <label class="f">วันที่แจก<input type="date" id="asd-date" value="${esc(a.issued||'')}"></label>
      <label class="f">หมายเหตุ<input id="asd-note" value="${esc(a.note||(a.detail&&!/พนักงานแจ้งเอง/.test(a.detail)?a.detail:''))}"></label>
      <label class="f">${a.photo?'เปลี่ยนรูป':'แนบรูปทรัพย์สิน'}<input type="file" id="asd-photo" accept="image/*"></label></div>
-     <div class="row"><button class="btn" id="asd-save" data-no="${a.no}">บันทึกการแก้ไข</button>${selfPend(a)?`<button class="btn ok sm" data-aok="${a.no}">ยืนยันถูกต้อง</button><button class="btn ghost sm" data-ano="${a.no}">ไม่ถูกต้อง ลบ</button>`:''}${!a.returned?`<button class="btn ghost sm" data-aret="${a.no}">รับคืนแล้ว</button>`:''}</div>`
-    :`<p>${esc(asDesc(a))||'<span class="muted">ยังไม่มีรายละเอียด</span>'}</p>`}</div></div>
+     <div class="row"><button class="btn" id="asd-save" data-no="${a.no}">บันทึกการแก้ไข</button>${selfPend(a)?`<button class="btn ok sm" data-aok="${a.no}">ยืนยันถูกต้อง</button><button class="btn ghost sm" data-ano="${a.no}">ไม่ถูกต้อง ลบ</button>`:''}</div>`
+    :`<p>${esc(asDesc(a))||'<span class="muted">ยังไม่มีรายละเอียด</span>'}</p>`}
+    ${a.from?`<p class="muted sm">รับโอนมาจาก ${esc((E(a.from.emp)||{}).name||a.from.emp)} (${esc(a.from.no)})</p>`:''}
+    ${a.sign?`<div class="note ok" style="margin-top:8px">✍️ <b>เซ็นรับแล้ว</b> ${esc(a.sign.name||'')} · ${esc(a.sign.at||a.sign.pat||'')}${a.sign.proof?' · รหัสยืนยัน '+esc(String(a.sign.proof).slice(0,10)):''}${a.sign.img?attachGrid({},[{t:'ลายเซ็นผู้รับ',v:a.sign.img}]):''}</div>`:needSignP(a)?'<div class="note warn" style="margin-top:8px">✍️ รอพนักงานเซ็นรับในเมนูพนักงาน (พิมพ์ชื่อ + เซ็น + PIN)</div>':''}
+    ${a.lostNote?`<div class="note warn">${esc(a.retKind||'')}: ${esc(a.lostNote)}</div>`:''}
+    ${ed&&!a.returned?`${asEmpList()}<div class="panel" style="background:var(--bg);margin-top:10px">
+     <b>🔁 โอนให้พนักงานคนอื่น</b> <small class="muted">เช่น SPV แจกต่อให้ลูกทีม · คนรับต้องเซ็นรับในเมนูพนักงาน</small>
+     <div class="fields"><label class="f" style="flex:2">โอนให้<input list="as-emps" id="asx-to" placeholder="พิมพ์ชื่อ / รหัส PE"></label><label class="f">จำนวน (มี ${a.qty})<input id="asx-qty" value="${a.qty}" inputmode="numeric"></label><label class="f" style="flex:2">หมายเหตุ<input id="asx-note"></label></div>
+     <div class="row"><button class="btn sm" id="asx-go">โอน</button></div>
+     <b>↩ รับคืนเข้าคลัง</b><div class="row"><label class="f" style="max-width:160px">สภาพตอนคืน<select id="asr-cond">${AS_COND.map(c=>`<option${(a.cond||'ดี')===c?' selected':''}>${c}</option>`).join('')}</select></label><button class="btn ghost sm" data-aret="${a.no}">รับคืนแล้ว</button></div>
+     <b>⚠️ แจ้งหาย / ชำรุดใช้ไม่ได้</b><div class="row"><select id="asl-kind" style="max-width:160px"><option>หาย</option><option>ชำรุดใช้ไม่ได้</option></select><input id="asl-note" placeholder="รายละเอียด / การชดใช้" style="flex:1;min-width:200px"><button class="btn ghost sm" id="asl-go">บันทึก</button></div></div>`:''}
+    </div></div>
    ${miss.length?`<div class="note warn" style="margin-top:8px">ข้อมูลที่ยังขาด: <b>${miss.map(asLbl).join(', ')}</b></div>`:''}
    ${ni?`<div class="note" style="margin-top:8px"><b>ขอข้อมูลจากพนักงาน</b> ${th((ni.at||'').slice(0,10))} โดย ${esc(ni.by||'')}: ${ni.fields.map(asLbl).join(', ')}${ni.note?' · "'+esc(ni.note)+'"':''}<br>${ni.doneAt?'<b style="color:var(--ok)">พนักงานส่งข้อมูลแล้ว '+esc(ni.doneAt)+'</b>'+(ed?` <button class="btn ok sm" id="asd-reqok">ตรวจแล้ว ข้อมูลถูกต้อง</button>`:''):'<span class="muted">รอพนักงานส่ง (ขึ้นแจ้งเตือนในเมนูพนักงานแล้ว)</span>'}</div>`:''}
    ${ed&&!a.returned?`<h4 style="margin:12px 0 4px">แจ้งพนักงานให้เพิ่ม / แก้ข้อมูล</h4><div class="chips">${AS_F.map(([f,t])=>`<label class="chip${(ni&&!ni.doneAt?ni.fields:miss).includes(f)?' on':''}"><input type="checkbox" class="asd-rf" value="${f}"${(ni&&!ni.doneAt?ni.fields:miss).includes(f)?' checked':''} style="margin-right:6px">${t}</label>`).join('')}</div>
@@ -2323,13 +2352,13 @@ function asDetail(a){const e=E(a.emp)||{},ed=can('card'),miss=asMiss(a),ni=a.nee
 function assetIssued(){
   const all=S.assets.filter(a=>inScope((E(a.emp)||{}).branch));const F=S.asq=S.asq||{q:'',br:'',type:'',st:'',mode:'list',emp:'',pg:1};
   if(S.asF){F.st={'พนักงานแจ้งเอง รอตรวจ':'self','ค้างคืนจากคนออก':'left','ถืออยู่ทั้งหมด':'hold','คืนแล้ว':'ret','ทั้งหมด':''}[S.asF]||F.st;S.asF=null}
-  const stF={'':['ทั้งหมด',()=>true],hold:['ถืออยู่',a=>!a.returned],self:['พนักงานแจ้งเอง รอตรวจ',selfPend],miss:['ข้อมูลไม่ครบ',a=>asMiss(a).length>0],req:['รอพนักงานเพิ่มข้อมูล',asReq],done:['พนักงานส่งข้อมูลแล้ว รอตรวจ',asDone],left:['ค้างคืนจากคนออก',a=>!a.returned&&(E(a.emp)||{}).status==='พ้นสภาพ'],ret:['คืนแล้ว',a=>!!a.returned]};
+  const stF={'':['ทั้งหมด',()=>true],hold:['ถืออยู่',a=>!a.returned],sign:['รอเซ็นรับ',needSignP],self:['พนักงานแจ้งเอง รอตรวจ',selfPend],miss:['ข้อมูลไม่ครบ',a=>asMiss(a).length>0],req:['รอพนักงานเพิ่มข้อมูล',asReq],done:['พนักงานส่งข้อมูลแล้ว รอตรวจ',asDone],left:['ค้างคืนจากคนออก',a=>!a.returned&&(E(a.emp)||{}).status==='พ้นสภาพ'],ret:['คืนแล้ว',a=>!!a.returned]};
   const q=(F.q||'').trim().toLowerCase();
   const base=all.filter(a=>{const e=E(a.emp)||{};return (!F.br||e.branch===F.br)&&(!F.type||a.type===F.type)&&(!F.emp||a.emp===F.emp)&&(!q||q.split(/\s+/).every(w=>[a.no,e.name,e.id,e.nick,a.type,a.brand,a.model,a.sn,a.size,a.detail,a.note].some(v=>String(v||'').toLowerCase().includes(w))))});
   const list=base.filter((stF[F.st]||stF[''])[1]);
   const out={};all.filter(a=>!a.returned).forEach(a=>out[a.type]=(out[a.type]||0)+a.qty);
   const active=S.emp.filter(e=>inScope(e.branch)&&e.status==='ทำงาน');const brs=[...new Set(all.map(a=>(E(a.emp)||{}).branch).filter(Boolean))].sort();
-  const types=[...new Set([...ASSET_TYPES,...all.map(a=>a.type)])];
+  const types=[...new Set([...asTypes(),...all.map(a=>a.type)])];
   const fe=F.emp&&E(F.emp);
   const bar=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
    <label class="f" style="flex:1;min-width:220px">ค้นหา<input id="asq-q" value="${esc(F.q)}" placeholder="ชื่อ รหัส เลขที่ SN ยี่ห้อ รุ่น"></label>
@@ -2355,18 +2384,23 @@ function assetIssued(){
   ${bar}${sel?asDetail(sel):''}${body}
   ${can('card')?`<div class="panel" style="background:var(--bg)"><h3>บันทึกการแจกทรัพย์สิน</h3><div class="fields">
     <label class="f">พนักงาน<select id="as-emp"><option value="">เลือก…</option>${active.map(e=>`<option value="${e.id}">${e.id} ${esc(e.name)} (${e.branch})</option>`).join('')}</select></label>
-    <label class="f">ประเภท<select id="as-type">${ASSET_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
+    <label class="f">ประเภท<select id="as-type">${asTypes().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">รหัสทรัพย์สิน / เลขป้าย<input id="as-code"></label>
+    <label class="f">สภาพ<select id="as-cond">${AS_COND.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    ${isAdm()?'<label class="f">ราคา/หน่วย (บาท) <small class="muted">เว้นว่าง = ใช้ราคาในทะเบียน</small><input id="as-price" inputmode="decimal"></label>':''}
     <label class="f">ยี่ห้อ<input id="as-brand"></label><label class="f">รุ่น<input id="as-model"></label><label class="f">Serial No.<input id="as-sn"></label><label class="f">ไซซ์<input id="as-size"></label>
     <label class="f">จำนวน<input id="as-qty" inputmode="numeric" value="1"></label>
     <label class="f">วันที่แจก<input type="date" id="as-date" value="${iso(TODAY)}"></label>
     <label class="f">รูปทรัพย์สิน<input type="file" id="as-photo" accept="image/*"></label>
     <label class="f">หมายเหตุ<input id="as-detail" placeholder="เช่น สภาพ / อุปกรณ์เสริม"></label></div>
+    <p class="muted sm">บันทึกแล้วพนักงานต้องเข้าไปเซ็นรับในเมนูพนักงาน (พิมพ์ชื่อ + เซ็น + PIN) จึงถือว่ารับของแล้ว</p>
     <div class="row"><button class="btn" id="as-add">บันทึกการแจก</button></div></div>`:''}`;
 }
 function myAssetView(e){const L=S.assets.filter(a=>a.emp===e.id&&!a.returned);
   const card=a=>{const ni=asReq(a)?a.needInfo:null,canEdit=selfPend(a)||!!ni||asMiss(a).length>0,need=ni?ni.fields:asMiss(a);
     return `<div class="panel" style="${ni?'border:2px solid var(--warn)':''}"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(a.type)} ×${a.qty}</b>${asPill(a)}</div>
-     <p class="muted" style="margin:4px 0">${a.no} · ได้รับ ${th(a.issued)}${asDesc(a)?' · '+esc(asDesc(a)):''}</p>
+     <p class="muted" style="margin:4px 0">${a.no}${a.code?' · '+esc(a.code):''} · ได้รับ ${th(a.issued)}${a.from?' · รับโอนจาก '+esc((E(a.from.emp)||{}).name||''):''}${asDesc(a)?' · '+esc(asDesc(a)):''}${a.cond?' · สภาพ '+esc(a.cond):''}</p>
+     ${needSignP(a)?`<div class="note warn"><b>✍️ รอคุณเซ็นรับ</b> — ตรวจของให้ครบตามรายการก่อนเซ็น ถ้าของไม่ครบ/ไม่ตรง แจ้งหัวหน้าก่อน<div class="row" style="margin-top:6px"><button class="btn" data-assign="${a.no}">เซ็นรับทรัพย์สิน</button></div></div>`:a.sign?`<p class="sm" style="color:var(--ok)">✍️ เซ็นรับแล้ว ${esc(a.sign.at||a.sign.pat||'')}</p>`:''}
      ${a.photo?attachGrid({},[{t:'รูปทรัพย์สิน',v:a.photo}]):''}
      ${ni?`<div class="note warn"><b>หัวหน้าขอให้ส่ง:</b> ${ni.fields.map(asLbl).join(', ')}${ni.note?'<br>'+esc(ni.note):''}</div>`:need.length?`<div class="note">ยังขาด: ${need.map(asLbl).join(', ')}</div>`:''}
      ${canEdit?`<div class="fields">${['brand','model','sn','size'].filter(f=>need.includes(f)||!a[f]||selfPend(a)).map(f=>`<label class="f">${asLbl(f)}${need.includes(f)?' *':''}<input class="mya-f" data-no="${a.no}" data-f="${f}" value="${esc(a[f]||'')}"></label>`).join('')}
@@ -2379,11 +2413,41 @@ const REPAIR_ST=['แจ้งแล้ว','กำลังซ่อม','ซ�
 const stk=(b,t)=>((S.stock[b]||{})[t]||0);
 const addStk=(b,t,n)=>{S.stock[b]=S.stock[b]||{};S.stock[b][t]=Math.max(0,stk(b,t)+n)};
 const openRepairs=()=>S.repairs.filter(r=>inScope(r.branch)&&!['ซ่อมเสร็จ','ซ่อมไม่ได้/ตัดจำหน่าย'].includes(r.status));
+function asRegView(){
+  const bs=myBranches(),A=isAdm(),F=S.arq=S.arq||{q:'',cat:'',kind:'',lb:''},q=F.q.trim().toLowerCase();
+  const inB=a=>inScope((E(a.emp)||{}).branch);
+  const heldN=t=>S.assets.filter(a=>!a.returned&&a.type===t&&inB(a)).reduce((x,a)=>x+a.qty,0);
+  const repN=t=>S.repairs.filter(r=>inScope(r.branch)&&r.type===t&&r.fromStock&&['แจ้งแล้ว','กำลังซ่อม'].includes(r.status)).reduce((x,r)=>x+r.qty,0);
+  const stN=t=>bs.reduce((x,b)=>x+stk(b,t),0);
+  const val=t=>stN(t)*asPriceOf(t)+S.assets.filter(a=>!a.returned&&a.type===t&&inB(a)).reduce((x,a)=>x+a.qty*asUnitP(a),0);
+  const T=asTypes().filter(t=>(!F.cat||(asCatOf(t).cat||'')===F.cat)&&(!q||[t,asCatOf(t).cat,asCatOf(t).detail].some(v=>String(v||'').toLowerCase().includes(q))));
+  const tot=T.reduce((x,t)=>x+val(t),0),totN=T.reduce((x,t)=>x+stN(t)+heldN(t)+repN(t),0);
+  const ce=S.catEd!=null?(S.asCat||[]).find(x=>x.t===S.catEd)||{t:S.catEd}:null;
+  const LOG=(S.asLog||[]).filter(l=>(inScope(l.branch)||inScope(l.to))&&(!F.kind||l.kind===F.kind)&&(!F.lb||l.branch===F.lb||l.to===F.lb)).slice().reverse().slice(0,200);
+  return `<p class="muted">ทะเบียนทรัพย์สินทั้งบริษัท: ของในคลังแต่ละสาขา + ของที่อยู่กับพนักงาน + ส่งซ่อม ${A?'· มูลค่า = จำนวน × ราคา/หน่วย (เห็นเฉพาะแอดมินบริษัท)':''}</p>
+  <div class="stats"><div class="stat"><b>${T.length}</b><span>ประเภททรัพย์สิน</span></div><div class="stat"><b>${totN.toLocaleString()}</b><span>ชิ้นทั้งหมด</span></div>${A?`<div class="stat"><b>${money(tot)}</b><span>มูลค่ารวม (บาท)</span></div>`:''}<div class="stat"><b>${S.assets.filter(a=>needSignP(a)&&inB(a)).length}</b><span>รอพนักงานเซ็นรับ</span></div></div>
+  <div class="fields"><label class="f" style="flex:2">ค้นหา<input id="arq-q" value="${esc(F.q)}" placeholder="ชื่อทรัพย์สิน / หมวด / รายละเอียด"></label>
+   <label class="f">หมวด<select id="arq-cat"><option value="">ทุกหมวด</option>${AS_CATS.map(c=>`<option${F.cat===c?' selected':''}>${c}</option>`).join('')}</select></label>
+   ${['admin','hr','gm'].includes(S.role.role)?'<div class="f"><span>&nbsp;</span><button class="btn ghost sm" id="asreg-x">📥 Excel ทะเบียนทรัพย์สิน</button></div>':''}</div>
+  <div class="tablewrap"><table><tr><th>ทรัพย์สิน</th><th>หมวด</th>${bs.map(b=>`<th class="num">คลัง ${b}</th>`).join('')}<th class="num">อยู่กับพนักงาน</th><th class="num">ส่งซ่อม</th><th class="num">รวม</th>${A?'<th class="num">ราคา/หน่วย</th><th class="num">มูลค่า</th>':''}${isAdm()?'<th></th>':''}</tr>
+  ${T.map(t=>{const c=asCatOf(t);return `<tr><td><b>${esc(t)}</b>${c.detail?`<br><small class="muted">${esc(c.detail)}</small>`:''}</td><td>${esc(c.cat||'-')}</td>${bs.map(b=>`<td class="num">${stk(b,t)||'-'}</td>`).join('')}<td class="num">${heldN(t)||'-'}</td><td class="num">${repN(t)||'-'}</td><td class="num"><b>${stN(t)+heldN(t)+repN(t)}</b> ${esc(asUnit(t))}</td>${A?`<td class="num">${asPriceOf(t)?money(asPriceOf(t)):'<span class="muted">-</span>'}</td><td class="num">${val(t)?money(val(t)):'-'}</td>`:''}${isAdm()?`<td><button class="btn ghost sm" data-catedit="${esc(t)}">แก้</button></td>`:''}</tr>`}).join('')}</table></div>
+  ${isAdm()?`<div class="panel" style="background:var(--bg)" id="cat-box"><h3>${ce&&ce.t?'แก้ข้อมูลทรัพย์สิน: '+esc(ce.t):'➕ เพิ่มประเภททรัพย์สินใหม่'}</h3><div class="fields">
+    <label class="f">ชื่อทรัพย์สิน<input id="cat-t" value="${esc(ce?ce.t:'')}" ${ce&&ce.t?'readonly':''} placeholder="เช่น กระเป๋าหนัง SPV"></label>
+    <label class="f">หมวด<select id="cat-cat">${AS_CATS.map(c=>`<option${ce&&ce.cat===c?' selected':''}>${c}</option>`).join('')}</select></label>
+    <label class="f">หน่วยนับ<input id="cat-unit" value="${esc(ce&&ce.unit||'ชิ้น')}"></label>
+    <label class="f">ราคา/หน่วย (บาท)<input id="cat-price" inputmode="decimal" value="${ce&&ce.t&&asPriceOf(ce.t)||''}"></label>
+    <label class="f" style="flex:2">รายละเอียด<input id="cat-detail" value="${esc(ce&&ce.detail||'')}" placeholder="ยี่ห้อ รุ่น สี ขนาด สเปก"></label></div>
+    <div class="row"><button class="btn" id="cat-save">${ce&&ce.t?'บันทึก':'เพิ่มประเภท'}</button>${ce?'<button class="btn ghost" id="cat-x">ยกเลิก</button>':''}</div></div>`:''}
+  <h3>ประวัติการเคลื่อนไหว (รับเข้า / ย้ายคลัง / โอน / คืน / หาย / ตัดออก)</h3>
+  <div class="fields"><label class="f">ประเภทรายการ<select id="arq-kind"><option value="">ทั้งหมด</option>${Object.entries(AL_KIND).map(([k,t])=>`<option value="${k}"${F.kind===k?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="f">สาขา<select id="arq-lb"><option value="">ทุกสาขา</option>${bs.map(b=>`<option${F.lb===b?' selected':''}>${b}</option>`).join('')}</select></label></div>
+  <div class="tablewrap"><table><tr><th>วันที่</th><th>รายการ</th><th>สาขา</th><th>ทรัพย์สิน</th><th class="num">จำนวน</th>${A?'<th class="num">ราคา/หน่วย</th>':''}<th>รายละเอียด</th><th>ผู้บันทึก</th></tr>
+  ${LOG.map(l=>`<tr><td>${th(l.date)}</td><td>${AL_KIND[l.kind]||esc(l.kind)}</td><td>${esc(l.branch||'')}${l.to&&l.to!==l.branch?' → '+esc(l.to):''}</td><td>${esc(l.type)}</td><td class="num">${l.qty}</td>${A?`<td class="num">${l.price?money(l.price):'-'}</td>`:''}<td style="white-space:normal">${esc([l.vendor,l.doc?'เลขที่ '+l.doc:'',l.note].filter(Boolean).join(' · '))}${l.photo?attachGrid({},[{t:'รูป',v:l.photo}]):''}</td><td class="sm">${esc(l.by||'')}</td></tr>`).join('')||`<tr><td colspan="${A?8:7}" class="muted">ยังไม่มีรายการ</td></tr>`}</table></div>`}
 function assetAdm(){
-  const v=S.asView||'issued';
+  const v=S.asView||'reg';
   const pendCount=S.counts.filter(c=>inScope(c.branch)&&c.status==='มีส่วนต่าง รอตรวจ').length;
-  const sub=[['issued','แจกให้พนักงาน',0],['stock','สต็อกคลังสาขา',0],['count','ตรวจนับ',pendCount],['repair','แจ้งซ่อม / เสีย',openRepairs().length]];
-  const body={issued:assetIssued,stock:stockView,count:countView,repair:repairView}[v]();
+  const sub=[['reg','📒 ทะเบียนทรัพย์สิน',0],['issued','แจกให้พนักงาน',S.assets.filter(a=>needSignP(a)&&inScope((E(a.emp)||{}).branch)).length],['stock','สต็อกคลังสาขา',0],['count','ตรวจนับ',pendCount],['repair','แจ้งซ่อม / เสีย',openRepairs().length]];
+  const body={reg:asRegView,issued:assetIssued,stock:stockView,count:countView,repair:repairView}[v]();
   return `<h2>ทรัพย์สินบริษัท</h2>
   <div class="tabs sub" role="group" aria-label="ทรัพย์สิน">${sub.map(([k,t,c])=>`<button data-asv="${k}" aria-pressed="${v===k}">${t}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</div>${body}`;
 }
@@ -2395,15 +2459,33 @@ function stockView(){
   const last=b=>{const l=S.counts.filter(c=>c.branch===b).slice(-1)[0];const late=!l||daysBetween(D(l.date),TODAY)>30;return `${l?th(l.date):'ยังไม่เคยนับ'}${late?' <span class="pill p-warn">ถึงรอบนับ</span>':''}`};
   return `<p class="muted">ตัวเลขใหญ่ = ของที่ใช้งานได้ในคลัง · "พนง." = แจกให้พนักงานอยู่ · "ซ่อม" = ส่งซ่อมอยู่ · แจก/คืน/ส่งซ่อม/ซ่อมเสร็จ ปรับยอดให้อัตโนมัติ · ควรตรวจนับทุกเดือน</p>
   <div class="tablewrap"><table><tr><th>ทรัพย์สิน</th>${bs.map(b=>`<th class="num">${b}</th>`).join('')}${bs.length>1?'<th class="num">รวม</th>':''}</tr>
-  ${ASSET_TYPES.map(t=>`<tr><td>${t}</td>${bs.map(b=>cell(b,t)).join('')}${bs.length>1?`<td class="num"><b>${bs.reduce((x,b)=>x+stk(b,t),0)}</b></td>`:''}</tr>`).join('')}
+  ${asTypes().map(t=>`<tr><td>${esc(t)}</td>${bs.map(b=>cell(b,t)).join('')}${bs.length>1?`<td class="num"><b>${bs.reduce((x,b)=>x+stk(b,t),0)}</b></td>`:''}</tr>`).join('')}
   <tr><td class="muted">นับล่าสุด</td>${bs.map(b=>`<td class="num" style="white-space:normal">${last(b)}</td>`).join('')}${bs.length>1?'<td></td>':''}</tr></table></div>
   ${can('import')?`<div class="panel" style="background:var(--bg)"><h3>รับของเข้าคลัง</h3><div class="fields">
     <label class="f">สาขา<select id="sk-br">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}</select></label>
-    <label class="f">ประเภท<select id="sk-type">${ASSET_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
-    <label class="f">จำนวน<input id="sk-qty" inputmode="numeric" value="1"></label></div>
-    <div class="row"><button class="btn ghost" id="sk-add">เพิ่มเข้าคลัง</button></div>
-    <div class="fields"><label class="f">เพิ่มประเภททรัพย์สินใหม่<input id="sk-newtype" placeholder="เช่น เครื่องชั่ง, รถเข็น"></label></div>
-    <div class="row"><button class="btn ghost sm" id="sk-addtype">เพิ่มประเภท</button></div></div>`:''}`;
+    <label class="f">ประเภท<select id="sk-type">${asTypes().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">จำนวน<input id="sk-qty" inputmode="numeric" value="1"></label>
+    <label class="f">วันที่ซื้อ / รับ<input type="date" id="sk-date" value="${iso(TODAY)}"></label>
+    <label class="f">ร้าน / ผู้ขาย<input id="sk-vendor"></label>
+    <label class="f">เลขที่ใบเสร็จ / PO<input id="sk-doc"></label>
+    ${isAdm()?'<label class="f">ราคา/หน่วย (บาท)<input id="sk-price" inputmode="decimal"></label>':''}
+    <label class="f">รูปของ / ใบเสร็จ<input type="file" id="sk-photo" accept="image/*"></label>
+    <label class="f" style="flex:2">รายละเอียด<input id="sk-note" placeholder="ยี่ห้อ รุ่น สี ขนาด"></label></div>
+    <div class="row"><button class="btn" id="sk-add">รับเข้าคลัง</button> <small class="muted">ไม่มีประเภทที่ต้องการ → เพิ่มที่แท็บ "📒 ทะเบียนทรัพย์สิน" (แอดมินบริษัท)</small></div></div>
+  <div class="panel" style="background:var(--bg)"><h3>🚚 ย้ายของระหว่างคลัง</h3><div class="fields">
+    <label class="f">จากคลัง<select id="mvs-from">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}</select></label>
+    <label class="f">ไปคลัง<select id="mvs-to">${BRANCHES.map((b,i)=>`<option${i===1?' selected':''}>${b}</option>`).join('')}</select></label>
+    <label class="f">ประเภท<select id="mvs-type">${asTypes().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">จำนวน<input id="mvs-qty" inputmode="numeric" value="1"></label>
+    <label class="f" style="flex:2">หมายเหตุ<input id="mvs-note"></label></div>
+    <div class="row"><button class="btn ghost" id="mvs-go">ย้ายคลัง</button></div></div>
+  <div class="panel" style="background:var(--bg)"><h3>🗑️ ตัดออกจากคลัง (ชำรุด / สูญหาย / ขาย / บริจาค)</h3><div class="fields">
+    <label class="f">คลัง<select id="sko-br">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}</select></label>
+    <label class="f">ประเภท<select id="sko-type">${asTypes().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">จำนวน<input id="sko-qty" inputmode="numeric" value="1"></label>
+    <label class="f">เหตุผล<select id="sko-why"><option>ชำรุดใช้ไม่ได้</option><option>สูญหาย</option><option>ขาย</option><option>บริจาค</option><option>อื่น ๆ</option></select></label>
+    <label class="f" style="flex:2">รายละเอียด<input id="sko-note"></label></div>
+    <div class="row"><button class="btn ghost" id="sko-go">ตัดออก</button></div></div>`:''}`;
 }
 function countView(){
   const b=S.cntBr||myBranches()[0];
@@ -2412,7 +2494,7 @@ function countView(){
   <div class="fields"><label class="f">คลังสาขา<select id="ct-br" ${S.role.branch?'disabled':''}>${myBranches().map(x=>`<option ${x===b?'selected':''}>${x}</option>`).join('')}</select></label>
     <label class="f">วันที่นับ<input type="date" id="ct-date" value="${iso(TODAY)}"></label></div>
   <div class="tablewrap"><table><tr><th>ประเภท</th><th class="num">ยอดในระบบ (คลัง)</th><th class="num">นับได้จริง</th><th class="num">ส่วนต่าง</th><th>หมายเหตุ</th></tr>
-  ${ASSET_TYPES.map((t,i)=>`<tr><td>${t}</td><td class="num">${stk(b,t)}</td><td class="num"><input class="ct-n" data-i="${i}" data-sys="${stk(b,t)}" inputmode="numeric" value="${stk(b,t)}" style="width:80px;text-align:right"></td><td class="num" id="ct-d${i}">0</td><td><input class="ct-note" data-i="${i}" placeholder="เช่น หาไม่เจอ 1 เครื่อง" style="min-width:180px"></td></tr>`).join('')}</table></div>
+  ${asTypes().map((t,i)=>`<tr><td>${esc(t)}</td><td class="num">${stk(b,t)}</td><td class="num"><input class="ct-n" data-i="${i}" data-sys="${stk(b,t)}" inputmode="numeric" value="${stk(b,t)}" style="width:80px;text-align:right"></td><td class="num" id="ct-d${i}">0</td><td><input class="ct-note" data-i="${i}" placeholder="เช่น หาไม่เจอ 1 เครื่อง" style="min-width:180px"></td></tr>`).join('')}</table></div>
   <div class="row"><button class="btn" id="ct-save">บันทึกผลตรวจนับ</button></div>
   <h3>ประวัติการตรวจนับ</h3><div class="tablewrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>สาขา</th><th>ผู้นับ</th><th>ส่วนต่าง</th><th>หมายเหตุ</th><th>สถานะ</th></tr>${hist||'<tr><td colspan="7" class="muted">ยังไม่เคยนับ</td></tr>'}</table></div>`;
 }
@@ -2426,7 +2508,7 @@ function repairView(){
   return `<p class="muted">SPV แจ้งของเสีย/ชำรุด/สูญหาย พร้อมรูป · HR/แอดมินอัปเดตสถานะและค่าซ่อม · ถ้าระบุผู้ใช้งาน จะใช้ประกอบการหักค่าเสียหายได้</p>
   <div class="panel" style="background:var(--bg)"><h3>แจ้งซ่อม / แจ้งเสีย</h3><div class="fields">
     <label class="f">สาขา<select id="rp-br" ${S.role.branch?'disabled':''}>${b.map(x=>`<option>${x}</option>`).join('')}</select></label>
-    <label class="f">ประเภท<select id="rp-type">${ASSET_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
+    <label class="f">ประเภท<select id="rp-type">${asTypes().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
     <label class="f">รายละเอียด / SN<input id="rp-detail" placeholder="เช่น SN PDA-301714-018"></label>
     <label class="f">จำนวน<input id="rp-qty" inputmode="numeric" value="1"></label>
     <label class="f full">อาการ / สิ่งที่เกิดขึ้น<input id="rp-prob" placeholder="เช่น จอแตก สแกนไม่ติด แบตบวม"></label>
@@ -3045,14 +3127,51 @@ function bindAdm(){
     toast('เคลียร์วันออกแล้ว · '+(e.depDecision.refund?'คืนเงินประกัน':'ไม่คืนเงินประกัน')+(n?` · ยังค้างคืน ${n} รายการ`:' · คืนของครบ')+(e.jms&&!e.jmsClosed?' · ต้องแจ้งปิดรหัส J&T':''));render()});
   document.querySelectorAll('[data-aok]').forEach(b=>b.onclick=()=>{const a=S.assets.find(a=>a.no===b.dataset.aok);a.ok={by:S.role.name,date:iso(TODAY)};if(a.detail==='พนักงานแจ้งเอง รอหัวหน้าตรวจ')a.detail='พนักงานแจ้งเอง · '+S.role.name+' ตรวจแล้ว';toast('ยืนยันแล้ว');render()});
   document.querySelectorAll('[data-ano]').forEach(b=>b.onclick=()=>{const a=S.assets.find(a=>a.no===b.dataset.ano);S.assets.splice(S.assets.indexOf(a),1);if(S.asSel===a.no)S.asSel=null;toast('ลบรายการที่แจ้งผิดแล้ว');render()});
-  document.querySelectorAll('[data-aret]').forEach(b=>b.onclick=()=>{const a=S.assets.find(a=>a.no===b.dataset.aret);a.returned=iso(TODAY);addStk(E(a.emp).branch,a.type,a.qty);toast('บันทึกรับคืนแล้ว');render()});
+  document.querySelectorAll('[data-aret]').forEach(b=>b.onclick=()=>{const a=S.assets.find(a=>a.no===b.dataset.aret);const cond=($('#asr-cond')||{}).value||'';a.returned=iso(TODAY);a.retKind='คืน';if(cond)a.retCond=cond;addStk(E(a.emp).branch,a.type,a.qty);
+    (a.hist=a.hist||[]).push({at:nowStamp(),by:S.role.name,what:'รับคืนเข้าคลัง'+(cond?' · สภาพ '+cond:'')});alAdd({kind:'ret',branch:E(a.emp).branch,type:a.type,qty:a.qty,note:E(a.emp).name+(cond?' · สภาพ '+cond:''),ref:a.no});toast('บันทึกรับคืนแล้ว');render()});
+  on('#asx-go',()=>{const a=S.assets.find(x=>x.no===S.asSel);if(!a||a.returned)return;const to=E(($('#asx-to').value||'').split(' · ')[0].trim());if(!to)return toast('เลือกพนักงานที่จะรับโอนจากรายการ');if(to.id===a.emp)return toast('เป็นคนเดิม');
+    const q=parseInt($('#asx-qty').value)||0;if(q<1||q>a.qty)return toast('จำนวนต้องอยู่ระหว่าง 1–'+a.qty);const note=$('#asx-note').value.trim(),fr=E(a.emp)||{};
+    const nw=JSON.parse(JSON.stringify(a));['sign','needInfo','ok','xferTo','retKind','retCond','lostNote'].forEach(k=>delete nw[k]);
+    Object.assign(nw,{no:newAsNo(),emp:to.id,qty:q,issued:iso(TODAY),by:S.role.name,returned:'',needSign:true,from:{no:a.no,emp:a.emp},hist:[{at:nowStamp(),by:S.role.name,what:`รับโอนจาก ${fr.name||a.emp} (${a.no}) ${q} ${asUnit(a.type)}`+(note?' · '+note:'')}]});
+    if(q===a.qty){a.returned=iso(TODAY);a.retKind='โอน';a.xferTo={emp:to.id,no:nw.no}}else a.qty-=q;
+    (a.hist=a.hist||[]).push({at:nowStamp(),by:S.role.name,what:`โอนให้ ${to.name} (${nw.no}) ${q} ${asUnit(a.type)}`+(note?' · '+note:'')});S.assets.push(nw);
+    alAdd({kind:'xfer',branch:fr.branch||'',to:to.branch,type:a.type,qty:q,note:`${fr.name||a.emp} → ${to.name}`+(note?' · '+note:''),ref:nw.no});S.asSel=nw.no;toast('โอนแล้ว · รอ '+to.name+' เซ็นรับในเมนูพนักงาน');render()});
+  on('#asl-go',()=>{const a=S.assets.find(x=>x.no===S.asSel);if(!a||a.returned)return;const k=$('#asl-kind').value,n=$('#asl-note').value.trim();if(!n)return toast('ใส่รายละเอียด');
+    a.returned=iso(TODAY);a.retKind=k;a.lostNote=n;(a.hist=a.hist||[]).push({at:nowStamp(),by:S.role.name,what:k+' · '+n});alAdd({kind:'lost',branch:(E(a.emp)||{}).branch||'',type:a.type,qty:a.qty,note:(E(a.emp)||{}).name+' · '+k+' · '+n,ref:a.no});toast('บันทึกแล้ว');render()});
+  {const q=$('#arq-q');if(q)q.oninput=()=>{clearTimeout(S._aq);S._aq=setTimeout(()=>{S.arq.q=q.value;const p=q.selectionStart;render();const n=$('#arq-q');if(n){n.focus();n.setSelectionRange(p,p)}},350)}}
+  [['#arq-cat','cat'],['#arq-kind','kind'],['#arq-lb','lb']].forEach(([id,k])=>{const x=$(id);if(x)x.onchange=()=>{S.arq[k]=x.value;render()}});
+  document.querySelectorAll('[data-catedit]').forEach(b=>b.onclick=()=>{S.catEd=b.dataset.catedit;render();const x=$('#cat-box');if(x)x.scrollIntoView({block:'center'})});
+  on('#cat-x',()=>{S.catEd=null;render()});
+  on('#cat-save',()=>{if(!isAdm())return toast('เฉพาะแอดมินบริษัท');const t=$('#cat-t').value.trim();if(!t)return toast('ใส่ชื่อทรัพย์สิน');const ed=S.catEd!=null;
+    if(!ed&&asTypes().includes(t))return toast('มีชื่อนี้แล้ว — กด "แก้" ในตาราง');S.asCat=(S.asCat||[]).filter(x=>x.t!==t);
+    S.asCat.push({t,cat:$('#cat-cat').value,unit:$('#cat-unit').value.trim()||'ชิ้น',detail:$('#cat-detail').value.trim()});
+    const pr=+String($('#cat-price').value).replace(/,/g,'');S.asPrice=Object.assign({},S.asPrice||{});if(pr>0)S.asPrice[t]=pr;else delete S.asPrice[t];
+    S.catEd=null;toast((ed?'บันทึก ':'เพิ่ม ')+t+' แล้ว');render()});
+  on('#asreg-x',async()=>{if(!window.XLSX)return toast('โหลดตัวสร้าง Excel ไม่สำเร็จ');const A=isAdm(),bs=myBranches(),wb=XLSX.utils.book_new();
+    const r1=[['ทรัพย์สิน','หมวด','หน่วย',...bs.map(b=>'คลัง '+b),'อยู่กับพนักงาน','รวม',...(A?['ราคา/หน่วย','มูลค่า']:[])]];
+    asTypes().forEach(t=>{const h=S.assets.filter(a=>!a.returned&&a.type===t&&inScope((E(a.emp)||{}).branch)),hn=h.reduce((x,a)=>x+a.qty,0),sn=bs.reduce((x,b)=>x+stk(b,t),0);if(!hn&&!sn&&!asCatOf(t).t)return;
+      r1.push([t,asCatOf(t).cat||'',asUnit(t),...bs.map(b=>stk(b,t)),hn,hn+sn,...(A?[asPriceOf(t)||'',sn*asPriceOf(t)+h.reduce((x,a)=>x+a.qty*asUnitP(a),0)]:[])])});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r1),'สรุปทะเบียน');
+    const r2=[['เลขที่','ผู้ถือ','รหัส PE','สาขา','ประเภท','รหัสทรัพย์สิน','ยี่ห้อ/รุ่น/SN','สภาพ','จำนวน',...(A?['ราคา/หน่วย']:[]),'วันที่ได้รับ','เซ็นรับ','สถานะ','หมายเหตุ']];
+    S.assets.filter(a=>inScope((E(a.emp)||{}).branch)).forEach(a=>{const e=E(a.emp)||{};r2.push([a.no,e.name||'',a.emp,e.branch||'',a.type,a.code||'',asDesc(a),a.cond||'',a.qty,...(A?[asUnitP(a)||'']:[]),a.issued||'',a.sign?(a.sign.at||a.sign.pat||'ใช่'):(a.needSign?'รอเซ็น':''),a.returned?(a.retKind||'คืน')+' '+a.returned:'ถืออยู่',a.lostNote||a.note||''])});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r2),'ของที่อยู่กับพนักงาน');
+    const r3=[['เลขที่','วันที่','รายการ','สาขา','ไปสาขา','ทรัพย์สิน','จำนวน',...(A?['ราคา/หน่วย']:[]),'ร้าน/ผู้ขาย','เลขที่เอกสาร','รายละเอียด','ผู้บันทึก']];
+    (S.asLog||[]).filter(l=>inScope(l.branch)||inScope(l.to)).forEach(l=>r3.push([l.no,l.date,(AL_KIND[l.kind]||l.kind).replace(/^\S+\s/,''),l.branch||'',l.to||'',l.type,l.qty,...(A?[l.price||'']:[]),l.vendor||'',l.doc||'',l.note||'',l.by||'']));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r3),'ประวัติการเคลื่อนไหว');
+    const dl=await getDL();if(!dl)return;try{await dl.save({filename:'ทะเบียนทรัพย์สิน_'+iso(TODAY)+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('บันทึก Excel แล้ว')}catch(er){toast('บันทึกไม่สำเร็จ')}});
+  on('#mvs-go',()=>{const f=$('#mvs-from').value,t=$('#mvs-to').value,ty=$('#mvs-type').value,n=parseInt($('#mvs-qty').value)||0;if(f===t)return toast('เลือกคลังต้นทาง/ปลายทางให้ต่างกัน');if(n<1)return toast('ใส่จำนวน');
+    if(stk(f,ty)<n)return toast('คลัง '+f+' มี '+ty+' แค่ '+stk(f,ty));addStk(f,ty,-n);addStk(t,ty,n);alAdd({kind:'move',branch:f,to:t,type:ty,qty:n,note:$('#mvs-note').value.trim()});toast('ย้าย '+ty+' '+n+' จาก '+f+' ไป '+t+' แล้ว');render()});
+  on('#sko-go',()=>{const b=$('#sko-br').value,ty=$('#sko-type').value,n=parseInt($('#sko-qty').value)||0,w=$('#sko-why').value,nt=$('#sko-note').value.trim();if(n<1)return toast('ใส่จำนวน');if(!nt)return toast('ใส่รายละเอียด');
+    if(stk(b,ty)<n)return toast('คลัง '+b+' มี '+ty+' แค่ '+stk(b,ty));addStk(b,ty,-n);alAdd({kind:'out',branch:b,type:ty,qty:n,note:w+' · '+nt});toast('ตัดออกจากคลังแล้ว');render()});
   document.querySelectorAll('[data-asv]').forEach(b=>b.onclick=()=>{S.asView=b.dataset.asv;render()});
-  on('#sk-addtype',()=>{const t=$('#sk-newtype').value.trim();if(!t||ASSET_TYPES.includes(t)){toast('ใส่ชื่อประเภทใหม่');return}ASSET_TYPES.splice(ASSET_TYPES.length-1,0,t);toast('เพิ่มประเภท '+t+' แล้ว');render()});
-  on('#sk-add',()=>{const n=+$('#sk-qty').value||0;if(n<=0)return;addStk($('#sk-br').value,$('#sk-type').value,n);toast('เพิ่มเข้าคลังแล้ว');render()});
+  on('#sk-add',async()=>{const n=+$('#sk-qty').value||0;if(n<=0)return toast('ใส่จำนวน');const b=$('#sk-br').value,ty=$('#sk-type').value,g=id=>(($(id)||{}).value||'').trim();
+    const ph=$('#sk-photo'),photo=ph&&ph.files.length?await readImg(ph.files[0]):'';const pr=isAdm()?+String(g('#sk-price')).replace(/,/g,'')||0:0;
+    addStk(b,ty,n);alAdd({kind:'in',branch:b,type:ty,qty:n,date:g('#sk-date')||iso(TODAY),vendor:g('#sk-vendor'),doc:g('#sk-doc'),note:g('#sk-note'),photo,...(pr?{price:pr}:{})});
+    if(pr&&!asPriceOf(ty)){S.asPrice=Object.assign({},S.asPrice||{},{[ty]:pr})}toast('รับเข้าคลัง '+b+' แล้ว');render()});
   const ctb=$('#ct-br');if(ctb)ctb.onchange=()=>{S.cntBr=ctb.value;render()};
   document.querySelectorAll('.ct-n').forEach(i=>i.oninput=()=>{const d=(+i.value||0)-(+i.dataset.sys);const c=$('#ct-d'+i.dataset.i);c.textContent=(d>0?'+':'')+d;c.style.color=d?'var(--bad)':''});
   on('#ct-save',()=>{const b=S.role.branch||$('#ct-br').value;const notes=[...document.querySelectorAll('.ct-note')].map(x=>x.value.trim());
-    const lines=[...document.querySelectorAll('.ct-n')].map(i=>{const n=+i.value||0,sys=+i.dataset.sys;return{type:ASSET_TYPES[+i.dataset.i],sys,n,diff:n-sys,note:notes[+i.dataset.i]}});
+    const lines=[...document.querySelectorAll('.ct-n')].map(i=>{const n=+i.value||0,sys=+i.dataset.sys;return{type:asTypes()[+i.dataset.i],sys,n,diff:n-sys,note:notes[+i.dataset.i]}});
     const bad=lines.some(l=>l.diff);S.counts.push({no:'CT-'+String(seq.ct++).padStart(4,'0'),branch:b,date:$('#ct-date').value||iso(TODAY),by:S.role.name,status:bad?'มีส่วนต่าง รอตรวจ':'ตรงกัน',lines});
     toast(bad?'บันทึกแล้ว · มีส่วนต่าง ส่งให้ HR ตรวจ':'บันทึกแล้ว · ยอดตรงกัน');render()});
   document.querySelectorAll('[data-cadj]').forEach(b=>b.onclick=()=>{const c=S.counts.find(x=>x.no===b.dataset.cadj);c.lines.forEach(l=>{S.stock[c.branch]=S.stock[c.branch]||{};S.stock[c.branch][l.type]=l.n});c.status='ปรับยอดแล้ว';toast('ปรับยอดคลังตามที่นับแล้ว');render()});
@@ -3073,8 +3192,9 @@ function bindAdm(){
   document.querySelectorAll('[data-assel]').forEach(b=>b.onclick=()=>{S.asSel=b.dataset.assel;render();const d=$('#as-det');if(d&&d.scrollIntoView)d.scrollIntoView({block:'start',behavior:'smooth'})});
   on('#asd-x',()=>{S.asSel=null;render()});
   on('#asd-save',async()=>{const a=S.assets.find(x=>x.no===$('#asd-save').dataset.no);if(!a)return;const g=id=>($(id)||{}).value.trim();const ch=[];
-    const nv={type:g('#asd-type'),brand:g('#asd-brand'),model:g('#asd-model'),sn:g('#asd-sn'),size:g('#asd-size'),qty:Math.max(1,parseInt(g('#asd-qty'))||1),issued:g('#asd-date')||a.issued,note:g('#asd-note')};
-    Object.entries(nv).forEach(([k,v])=>{if(String(a[k]==null?'':a[k])!==String(v))ch.push(asLbl(k)==='qty'?'จำนวน':({type:'ประเภท',issued:'วันที่แจก',note:'หมายเหตุ'}[k]||asLbl(k))+': '+(v||'-'))});
+    const nv={type:g('#asd-type'),brand:g('#asd-brand'),model:g('#asd-model'),sn:g('#asd-sn'),size:g('#asd-size'),code:g('#asd-code'),cond:g('#asd-cond'),qty:Math.max(1,parseInt(g('#asd-qty'))||1),issued:g('#asd-date')||a.issued,note:g('#asd-note')};
+    if(isAdm()&&$('#asd-price')){const pr=+String(g('#asd-price')).replace(/,/g,'')||0;if(pr)nv.price=pr;else if(a.price)nv.price=''}
+    Object.entries(nv).forEach(([k,v])=>{if(String(a[k]==null?'':a[k])!==String(v))ch.push(asLbl(k)==='qty'?'จำนวน':({type:'ประเภท',issued:'วันที่แจก',note:'หมายเหตุ',code:'รหัสทรัพย์สิน',cond:'สภาพ',price:'ราคา'}[k]||asLbl(k))+': '+(v||'-'))});
     const f=$('#asd-photo');if(f&&f.files.length){nv.photo=await readImg(f.files[0]);ch.push('เปลี่ยนรูป')}
     if(!ch.length)return toast('ไม่มีอะไรเปลี่ยน');if(nv.qty!==a.qty&&!a.returned){addStk(E(a.emp).branch,a.type,a.qty-nv.qty)}
     Object.assign(a,nv);(a.hist=a.hist=a.hist||[]).push({at:nowStamp(),by:S.role.name,what:ch.join(' · ')});toast('บันทึกแล้ว');render()});
@@ -3084,7 +3204,9 @@ function bindAdm(){
   on('#as-add',async()=>{const emp=$('#as-emp').value,qty=+$('#as-qty').value||1;if(!emp){toast('เลือกพนักงาน');return}
     const br=E(emp).branch,ty=$('#as-type').value;const g=id=>($(id)||{}).value.trim();const ph=$('#as-photo');const photo=ph&&ph.files.length?await readImg(ph.files[0]):'';
     if(stk(br,ty)<qty)toast('สต็อกคลัง '+br+' มี '+ty+' ไม่พอ · บันทึกไว้ แต่ควรตรวจนับคลัง');addStk(br,ty,-qty);
-    S.assets.push({no:'AS-'+String(seq.as++).padStart(4,'0'),emp,type:ty,brand:g('#as-brand'),model:g('#as-model'),sn:g('#as-sn'),size:g('#as-size'),photo,detail:g('#as-detail'),qty,issued:$('#as-date').value||iso(TODAY),by:S.role.name,returned:''});toast('บันทึกการแจกแล้ว');render()});
+    const pr=isAdm()?+String(g('#as-price')).replace(/,/g,'')||0:0;const no=newAsNo();
+    S.assets.push({no,emp,type:ty,brand:g('#as-brand'),model:g('#as-model'),sn:g('#as-sn'),size:g('#as-size'),code:g('#as-code'),cond:($('#as-cond')||{}).value||'',photo,detail:g('#as-detail'),qty,issued:$('#as-date').value||iso(TODAY),by:S.role.name,returned:'',needSign:true,...(pr?{price:pr}:{})});
+    alAdd({kind:'issue',branch:br,type:ty,qty,note:E(emp).name,ref:no});toast('บันทึกการแจกแล้ว · รอ '+E(emp).name+' เซ็นรับ');render()});
   document.querySelectorAll('[data-insf]').forEach(b=>b.onclick=()=>{S.insF=b.dataset.insf;S.insOut=null;render()});
   document.querySelectorAll('[data-give]').forEach(b=>b.onclick=()=>{const e=E(b.dataset.give);e.ins.got=iso(TODAY);e.ins.by='หลังบ้านบันทึก';toast('บันทึกแจกบัตรแล้ว');render()});
   document.querySelectorAll('[data-ret]').forEach(b=>b.onclick=()=>{E(b.dataset.ret).ins.returned=iso(TODAY);toast('รับบัตรคืนแล้ว → ย้ายไป "รอแจ้งออก"');render()});
@@ -3769,7 +3891,7 @@ function attState(e){const now=NOW();const s0=shStart(e,attToday());let wd=attTo
 // ===== PDPA: พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 =====
 const PDPA={ver:'ฉบับที่ 1 (5 พ.ย. 2569)',contact:'ฝ่ายบุคคล บริษัท พราวเอ็กซ์เพรส จำกัด · อีเมล (ใส่อีเมลกลางของบริษัท) · โทร (ใส่เบอร์)',
   keep:{appDays:90,appKeepYears:1,empYears:10,timeYears:2,photoMonths:12,blackYears:5},dueDays:30,breachHrs:72};
-S.fixReq=[];seq.fx=seq.fx||1;S.uniOrd=[];seq.un=seq.un||1;S.contracts=[];seq.ctr=seq.ctr||1;S.uni=S.uni||uniMig(UNI_DEF);
+S.fixReq=[];seq.fx=seq.fx||1;S.asLog=S.asLog||[];seq.al=seq.al||1;S.asCat=S.asCat||[];S.asPrice=S.asPrice||{};S.uniOrd=[];seq.un=seq.un||1;S.contracts=[];seq.ctr=seq.ctr||1;S.uni=S.uni||uniMig(UNI_DEF);
 S.msgs=[];seq.ms=seq.ms||1;S.pdpaCons=[];S.dsr=[];S.breach=[];S.access=[];S.pdpaDel=[];S.reveal={};
 const DSR_TYPES=['ขอดู/ขอสำเนาข้อมูลของฉัน','ขอแก้ไขข้อมูลให้ถูกต้อง','ขอให้ลบหรือทำลายข้อมูล','ขอให้ระงับการใช้ข้อมูลชั่วคราว','คัดค้านการใช้ข้อมูล','ขอรับข้อมูลในรูปแบบไฟล์ (โอนย้าย)','ถอนความยินยอม','อื่น ๆ / สอบถาม'];
 const OPT_CONS={keepApp:'เก็บใบสมัครไว้พิจารณาตำแหน่งอื่นได้ 1 ปี',photoPR:'ใช้รูปถ่ายของฉันในสื่อประชาสัมพันธ์ของบริษัท (เช่น โพสต์ Facebook บริษัท)'};
@@ -4100,6 +4222,9 @@ function bind(){
     const miss=ins.filter(i=>!i.files.length).map(i=>fixLabel(i.dataset.k));if(miss.length)return toast('ยังไม่ได้แนบ: '+miss.join(', '));
     b.disabled=true;b.textContent='กำลังส่ง…';const files=[];e.docs=Object.assign({},e.docs);for(const i of ins){e.docs[i.dataset.k]=await readDocFile(i.files[0]);files.push(i.dataset.k)}
     if(files.length)e.updated=iso(TODAY);r.status='พนักงานแก้แล้ว';r.doneAt=nowStamp();r.log.push({at:nowStamp(),by:e.name,t:'emp',msg:(($('#fx-msg-'+r.no)||{}).value||'').trim()||'แก้ไขแล้ว',files});toast('ส่งแล้ว รอหัวหน้าตรวจ');render()});
+  document.querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>{const a=S.assets.find(x=>x.no===b.dataset.assign);if(!a||!needSignP(a))return;
+    strongAck({doc:'ASSET',ver:a.no,sign:true,title:'เซ็นรับทรัพย์สินบริษัท',consent:`ข้าพเจ้าได้รับ ${a.type} จำนวน ${a.qty} ${asUnit(a.type)} (${a.no}) ครบถ้วนตามรายการ จะดูแลรักษาให้อยู่ในสภาพดี และส่งคืนบริษัทเมื่อพ้นสภาพหรือเมื่อบริษัทเรียกคืน`},p=>{
+      a.sign={img:p.sign,name:p.name,pat:p.pat,proof:p.proof};(a.hist=a.hist||[]).push({at:p.pat,by:'พนักงาน',what:'เซ็นรับทรัพย์สินแล้ว'});toast('เซ็นรับแล้ว ขอบคุณค่ะ');render()})});
   document.querySelectorAll('[data-myas]').forEach(b=>b.onclick=async()=>{const a=S.assets.find(x=>x.no===b.dataset.myas);if(!a)return;const fs=[...document.querySelectorAll('.mya-f[data-no="'+a.no+'"]')],ph=document.querySelector('.mya-ph[data-no="'+a.no+'"]');
     const nv={};fs.forEach(i=>{const v=i.value.trim();if(i.dataset.f==='qty'){const n=parseInt(v)||0;if(n>0)nv.qty=n}else nv[i.dataset.f]=v});if(ph&&ph.files.length)nv.photo=await readImg(ph.files[0]);
     const need=asReq(a)?a.needInfo.fields:[];const miss=need.filter(f=>f==='photo'?!(nv.photo||a.photo):f==='qty'?!nv.qty:!(nv[f]||a[f]));if(miss.length)return toast('ยังไม่ได้กรอก: '+miss.map(asLbl).join(', '));
@@ -4186,10 +4311,10 @@ $('#sw-emp').onclick=()=>{S.view='emp';render()};
 $('#sw-adm').onclick=()=>{S.view='adm';render()};
 // ===================== โหมดระบบจริง: เชื่อม Google Apps Script =====================
 const REAL={on:true,api:API_URL,token:'',me:null,snap:null,busy:false,again:false,timer:0,blobs:new Map(),gpsW:null,loaded:false};
-const RC={emp:r=>r.id,leave:r=>r.no,resign:r=>r.no,punch:r=>r.emp+'|'+r.date,apps:r=>r.no,dep:r=>r.emp+'|'+r.period,black:r=>r.idCard,users:r=>String(r.email||'').toLowerCase(),assets:r=>r.no,counts:r=>r.no,repairs:r=>r.no,warn:r=>r.no,blReq:r=>r.emp+'|'+r.date,vol:r=>r.branch+'|'+r.date,hcReq:r=>r.no,moves:r=>r.no,evals:r=>r.no,acks:r=>r.emp+'|'+r.doc+'|'+r.ver,rosterLog:r=>r.emp+'|'+r.date+'|'+r.at,pdpaCons:r=>r.who+'|'+r.kind+'|'+r.date,dsr:r=>r.no,fixReq:r=>r.no,msgs:r=>r.no,uniOrd:r=>r.no,contracts:r=>r.no,ann:r=>r.no,renew:r=>r.emp+'|'+r.ver,breach:r=>r.no,access:r=>r.at+'|'+r.by+'|'+r.emp+'|'+r.what,pdpaDel:r=>r.at+'|'+r.what};
+const RC={emp:r=>r.id,leave:r=>r.no,resign:r=>r.no,punch:r=>r.emp+'|'+r.date,apps:r=>r.no,dep:r=>r.emp+'|'+r.period,black:r=>r.idCard,users:r=>String(r.email||'').toLowerCase(),assets:r=>r.no,asLog:r=>r.no,counts:r=>r.no,repairs:r=>r.no,warn:r=>r.no,blReq:r=>r.emp+'|'+r.date,vol:r=>r.branch+'|'+r.date,hcReq:r=>r.no,moves:r=>r.no,evals:r=>r.no,acks:r=>r.emp+'|'+r.doc+'|'+r.ver,rosterLog:r=>r.emp+'|'+r.date+'|'+r.at,pdpaCons:r=>r.who+'|'+r.kind+'|'+r.date,dsr:r=>r.no,fixReq:r=>r.no,msgs:r=>r.no,uniOrd:r=>r.no,contracts:r=>r.no,ann:r=>r.no,renew:r=>r.emp+'|'+r.ver,breach:r=>r.no,access:r=>r.at+'|'+r.by+'|'+r.emp+'|'+r.what,pdpaDel:r=>r.at+'|'+r.what};
 const RMAP={mark:()=>ATT.mark,rain:()=>ATT.rain,roster:()=>ATT.roster,depDed:()=>S.depDed,stock:()=>S.stock};
 const attCfgOf=()=>{const o={};Object.keys(ATT).forEach(k=>{if(!['mark','rain','roster'].includes(k))o[k]=ATT[k]});return o};
-const RSET={ATT:attCfgOf,LEAVE_CFG:()=>LEAVE_CFG,LEAVE:()=>LEAVE,PDPA:()=>PDPA,hc:()=>({hcRatio:S.hcRatio,hcDays:S.hcDays,fillSla:S.fillSla,hcOn:!!S.hcOn}),misc:()=>({dedCap:S.dedCap,oldRegOn:S.oldRegOn,oldRegUntil:S.oldRegUntil,policy:S.policy,org:S.org||null,notifyAdmin:S.notifyAdmin||'',uni:S.uni||null,nudge:S.nudge||{},todoForce:S.todoForce!==false,codWarn:S.codWarn||'',depShow:!!S.depShow})};
+const RSET={ATT:attCfgOf,LEAVE_CFG:()=>LEAVE_CFG,LEAVE:()=>LEAVE,PDPA:()=>PDPA,hc:()=>({hcRatio:S.hcRatio,hcDays:S.hcDays,fillSla:S.fillSla,hcOn:!!S.hcOn}),misc:()=>({dedCap:S.dedCap,oldRegOn:S.oldRegOn,oldRegUntil:S.oldRegUntil,policy:S.policy,org:S.org||null,notifyAdmin:S.notifyAdmin||'',uni:S.uni||null,nudge:S.nudge||{},todoForce:S.todoForce!==false,codWarn:S.codWarn||'',depShow:!!S.depShow}),asCat:()=>({asCat:S.asCat||[]}),asPrice:()=>({asPrice:S.asPrice||{}})};
 function rSetApply(n,v){if(!v)return;if(n==='ATT')Object.assign(ATT,v);else if(n==='LEAVE_CFG')Object.assign(LEAVE_CFG,v);else if(n==='LEAVE')Object.keys(v).forEach(k=>LEAVE[k]=Object.assign(LEAVE[k]||{},v[k]));else if(n==='PDPA')Object.assign(PDPA,v);else{Object.assign(S,v);if(n==='misc'&&v.org)applyOrg(v.org)}}
 async function api(a,p){
   const t0=performance.now(),body=JSON.stringify(Object.assign({a,t:REAL.token},p||{}));let res;try{res=await fetch(REAL.api,{method:'POST',body});}catch(e){throw new Error('เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ต')}
